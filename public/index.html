@@ -60,6 +60,7 @@ body[data-mode=home] #items{--cols:3;min-height:calc(var(--ih)*3 + var(--gap)*2)
 .tabs{flex:0 0 100%;display:flex;justify-content:center;gap:var(--gap)}
 .tab{all:unset;box-sizing:border-box;flex:1;max-width:150px;height:58px;border-radius:20px;display:grid;place-items:center;font-size:36px;background:#f4ecf7;box-shadow:0 5px 0 #e0d2e6;transition:transform .08s}
 .tab.on{background:#ff8fc0;box-shadow:0 5px 0 #d9548f}
+.tab svg{width:42px;height:42px}
 .tab.down{transform:translateY(4px)}
 .xy{display:block;width:56%;border-radius:14px;background:linear-gradient(#ffffff55,#fff0 50%),var(--x);box-shadow:inset 0 -8px 0 #0002,0 3px 4px #0002}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
@@ -122,7 +123,7 @@ body[data-mode=home] #home{display:none}
  #tray{border-radius:34px 0 0 34px;padding:12px 14px}
  #items,body[data-mode=home] #items{min-height:0}
  .tab{height:48px;font-size:30px}
- body[data-mode=clothes]{--ih:clamp(54px,calc((100dvh - 150px)/3),130px)}
+ body[data-mode=clothes],body[data-mode=hair]{--ih:clamp(54px,calc((100dvh - 150px)/3),130px)}
 }
 @media (prefers-reduced-motion:reduce){#doll,#doll .eye,.stink,.duck,.think,.drip,#tool.rest,.it.pulse{animation:none}.jump,.shake,.twirl,.bop,.pop{animation-duration:.01s}}
 </style>
@@ -149,14 +150,17 @@ body[data-mode=home] #home{display:none}
 </div></div>
 <script>
 {
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 const $=s=>document.querySelector(s);
 const svg=$('#doll'),wrap=$('#wrap'),tray=$('#items'),fx=$('#fx'),tool=$('#tool'),stage=$('#stage'),panel=$('#parent'),gear=$('#gear');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SKIN=['#ffdcc6','#f2c09a','#c98f62','#8d5a3c'];
-const HAIR=['#f5cd55','#a8692f','#3a2a24','#d9682f'];
-const EYES=['#3d8de0','#8a5a3a','#3f9e66'];
-const STYLES=['Pigtails','Curls','Short'];
+const HAIR=['#f5cd55','#a8692f','#3a2a24','#d9682f','#f58fbf','#a98be6'];
+const HAIRN=['Blonde','Light brown','Brown','Red','Pink','Purple'];
+const EYES=['#3d8de0','#8a5a3a','#3f9e66','#8a5ad6'];
+const EYEN=['Blue','Brown','Green','Purple'];
+const STYLES=['Pigtails','Curls','Short','Buns','Long hair'];
+const HG=()=>`url(#h${HAIR[S.hair].slice(1)})`,IG=()=>`url(#i${EYES[S.eye].slice(1)})`;
 const S={skin:0,hair:0,eye:0,style:0,sound:true,voice:true,outfit:0,hat:'',shoes:''};
 try{const old=JSON.parse(localStorage.getItem('dollcare')||'{}');for(const k of ['sound','voice','outfit','hat','shoes'])if(k in old)S[k]=old[k];Object.assign(S,JSON.parse(localStorage.getItem('dollcare2')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('dollcare2',JSON.stringify(S))}catch(e){}};
@@ -221,8 +225,8 @@ const GR=new Map();
 const F=c=>{const id='g'+c.slice(1).toLowerCase();GR.set(id,c);return`url(#${id})`};
 function defs(){const sk=SKIN[S.skin],hc=HAIR[S.hair],ec=EYES[S.eye];
  let d=`<radialGradient id="skinR" cx=".42" cy=".36" r=".72"><stop offset="0" stop-color="${shade(sk,.32)}"/><stop offset=".62" stop-color="${sk}"/><stop offset="1" stop-color="${shade(sk,-.08)}"/></radialGradient>`+
- `<linearGradient id="hairG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(hc,.38)}"/><stop offset=".5" stop-color="${hc}"/><stop offset="1" stop-color="${shade(hc,-.16)}"/></linearGradient>`+
- `<radialGradient id="iris" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="${shade(ec,.6)}"/><stop offset=".55" stop-color="${ec}"/><stop offset="1" stop-color="${shade(ec,-.5)}"/></radialGradient>`+
+ `<linearGradient id="h${hc.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(hc,.38)}"/><stop offset=".5" stop-color="${hc}"/><stop offset="1" stop-color="${shade(hc,-.16)}"/></linearGradient>`+
+ `<radialGradient id="i${ec.slice(1)}" cx=".5" cy=".62" r=".62"><stop offset="0" stop-color="${shade(ec,.6)}"/><stop offset=".55" stop-color="${ec}"/><stop offset="1" stop-color="${shade(ec,-.5)}"/></radialGradient>`+
  `<radialGradient id="blush"><stop offset="0" stop-color="#ff7d9c" stop-opacity=".5"/><stop offset="1" stop-color="#ff7d9c" stop-opacity="0"/></radialGradient>`+
  `<radialGradient id="floorS"><stop offset="0" stop-color="#6a3a52" stop-opacity=".22"/><stop offset="1" stop-color="#6a3a52" stop-opacity="0"/></radialGradient>`+
  `<radialGradient id="bubG" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#eef8ff" stop-opacity=".55"/><stop offset="1" stop-color="#9fd7f7" stop-opacity=".95"/></radialGradient>`;
@@ -287,29 +291,31 @@ function bodySVG(o){
 }
 function hairBack(){
  const hd=shade(HAIR[S.hair],-.28),sty=S.style;
- if(sty===1){let c=`<ellipse cx="200" cy="176" rx="116" ry="110" fill="url(#hairG)"/>`;for(let a=150;a<=390;a+=24){const r=a*Math.PI/180,x=200+120*Math.cos(r),y=180+114*Math.sin(r);c+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="31" fill="url(#hairG)"/><path d="M${(x-12).toFixed(1)} ${y.toFixed(1)} q10 -14 22 -2" stroke="${hd}" stroke-width="3" fill="none" opacity=".35"/>`}return c}
- if(sty===2)return`<ellipse cx="200" cy="172" rx="110" ry="104" fill="url(#hairG)"/>`;
- return`<ellipse cx="200" cy="170" rx="114" ry="108" fill="url(#hairG)"/>`+[-1,1].map(s=>{const cx=200+s*122;return`<path d="M${200+s*100} 190 C${cx+s*40} 170 ${cx+s*52} 240 ${cx+s*14} 262 C${cx-s*10} 276 ${cx-s*34} 250 ${200+s*96} 226Z" fill="url(#hairG)"/><path d="M${cx-s*6} 206 q${s*24} 6 ${s*20} 30 M${cx-s*16} 222 q${s*18} 4 ${s*12} 26" stroke="${hd}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".4"/><path d="M${cx+s*8} 196 q${s*16} 10 ${s*16} 28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".35"/><circle cx="${200+s*100}" cy="200" r="14" fill="${F('#ff6fa5')}"/><circle cx="${200+s*100}" cy="200" r="6" fill="#ff9cc4"/>`}).join('');
+ if(sty===1){let c=`<ellipse cx="200" cy="176" rx="116" ry="110" fill="${HG()}"/>`;for(let a=150;a<=390;a+=24){const r=a*Math.PI/180,x=200+120*Math.cos(r),y=180+114*Math.sin(r);c+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="31" fill="${HG()}"/><path d="M${(x-12).toFixed(1)} ${y.toFixed(1)} q10 -14 22 -2" stroke="${hd}" stroke-width="3" fill="none" opacity=".35"/>`}return c}
+ if(sty===2)return`<ellipse cx="200" cy="172" rx="110" ry="104" fill="${HG()}"/>`;
+ if(sty===3)return`<ellipse cx="200" cy="170" rx="112" ry="106" fill="${HG()}"/>`+[-1,1].map(s=>{const x=200+s*80;return`<circle cx="${x}" cy="74" r="42" fill="${HG()}"/><path d="M${x-24} 62 q22 -20 42 4 M${x-28} 82 q26 -18 50 4" stroke="${hd}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".35"/><path d="M${x-20} 50 q12 -12 28 -8" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".35"/><ellipse cx="${x-s*4}" cy="112" rx="26" ry="12" transform="rotate(${s*-30} ${x-s*4} 112)" fill="${F('#ff6fa5')}"/>`}).join('');
+ if(sty===4)return`<path d="M94 176 Q82 300 102 376 Q150 396 200 388 Q250 396 298 376 Q318 300 306 176Z" fill="${HG()}"/><ellipse cx="200" cy="170" rx="114" ry="108" fill="${HG()}"/><path d="M110 250 Q104 310 118 364 M290 250 Q296 310 282 364 M128 270 Q124 320 136 370 M272 270 Q276 320 264 370" stroke="${hd}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".35"/><path d="M102 230 Q96 290 108 344" stroke="#fff" stroke-width="7" fill="none" stroke-linecap="round" opacity=".3"/>`;
+ return`<ellipse cx="200" cy="170" rx="114" ry="108" fill="${HG()}"/>`+[-1,1].map(s=>{const cx=200+s*122;return`<path d="M${200+s*100} 190 C${cx+s*40} 170 ${cx+s*52} 240 ${cx+s*14} 262 C${cx-s*10} 276 ${cx-s*34} 250 ${200+s*96} 226Z" fill="${HG()}"/><path d="M${cx-s*6} 206 q${s*24} 6 ${s*20} 30 M${cx-s*16} 222 q${s*18} 4 ${s*12} 26" stroke="${hd}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".4"/><path d="M${cx+s*8} 196 q${s*16} 10 ${s*16} 28" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".35"/><circle cx="${200+s*100}" cy="200" r="14" fill="${F('#ff6fa5')}"/><circle cx="${200+s*100}" cy="200" r="6" fill="#ff9cc4"/>`}).join('');
 }
 function bangs(){
  const hd=shade(HAIR[S.hair],-.28);
- let s=`<path d="M104 178 Q98 76 200 70 Q302 76 296 178 Q284 128 250 120 Q232 140 200 124 Q170 142 150 120 Q116 130 104 178Z" fill="url(#hairG)"/>`+
+ let s=`<path d="M104 178 Q98 76 200 70 Q302 76 296 178 Q284 128 250 120 Q232 140 200 124 Q170 142 150 120 Q116 130 104 178Z" fill="${HG()}"/>`+
  `<path d="M150 118 Q156 98 172 90 M200 122 Q202 98 214 86 M250 118 Q244 98 230 90 M120 150 Q118 118 136 100 M280 150 Q282 118 264 100" stroke="${hd}" stroke-width="3" fill="none" stroke-linecap="round" opacity=".32"/>`+
  `<path d="M128 108 Q166 74 214 74" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".4"/>`;
- if(S.style===1)for(let x=124;x<=276;x+=25)s+=`<circle cx="${x}" cy="${(108+((x-200)/80)**2*30).toFixed(1)}" r="20" fill="url(#hairG)"/>`;
+ if(S.style===1)for(let x=124;x<=276;x+=25)s+=`<circle cx="${x}" cy="${(108+((x-200)/80)**2*30).toFixed(1)}" r="20" fill="${HG()}"/>`;
  if(S.style===2)s+=`<path d="M200 72 q-8 -32 18 -34 q16 2 6 18" stroke="${HAIR[S.hair]}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
  return s;
 }
 function messSVG(){
  const hd=shade(HAIR[S.hair],-.3);
- return `<path d="M112 120 l-24 -16 l26 0 l-12 -26 l26 12 l0 -28 l18 22 l12 -26 l12 26 l18 -22 l4 28 l24 -14 l-6 26 l28 -4 l-18 22 l22 6 l-20 14Z" fill="url(#hairG)" stroke-linejoin="round"/><path d="M126 126 q16 -22 30 0 q14 22 30 0 q14 -22 30 0 q14 22 30 0 q14 -22 26 0" stroke="${hd}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 160 q-26 -6 -18 -30 q8 -18 22 -4 M290 160 q26 -6 18 -30 q-8 -18 -22 -4 M170 96 q-10 -26 14 -30 M232 94 q12 -24 -10 -32" stroke="${hd}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+ return `<path d="M112 120 l-24 -16 l26 0 l-12 -26 l26 12 l0 -28 l18 22 l12 -26 l12 26 l18 -22 l4 28 l24 -14 l-6 26 l28 -4 l-18 22 l22 6 l-20 14Z" fill="${HG()}" stroke-linejoin="round"/><path d="M126 126 q16 -22 30 0 q14 22 30 0 q14 -22 30 0 q14 22 30 0 q14 -22 26 0" stroke="${hd}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M110 160 q-26 -6 -18 -30 q8 -18 22 -4 M290 160 q26 -6 18 -30 q-8 -18 -22 -4 M170 96 q-10 -26 14 -30 M232 94 q12 -24 -10 -32" stroke="${hd}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
 }
 function eyes(){
  const xs=[164,236],k='#2b2030',br=shade(HAIR[S.hair],-.38);
  const brow=st.eyes==='sad'?xs.map((x,i)=>`<path d="M${x-13} ${i?160:168} Q${x} 160 ${x+13} ${i?168:160}" stroke="${br}" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".8"/>`).join(''):xs.map(x=>`<path d="M${x-13} 162 Q${x} 154 ${x+13} 161" stroke="${br}" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>`).join('');
  if(st.eyes==='happy')return brow+xs.map((x,i)=>`<path d="M${x-15} 200 Q${x} 180 ${x+15} 200" stroke="${k}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M${i?x+15:x-15} 198 l${i?7:-7} -5" stroke="${k}" stroke-width="3.5" stroke-linecap="round"/>`).join('');
  if(st.eyes==='closed')return brow+xs.map(x=>`<path d="M${x-15} 195 Q${x} 207 ${x+15} 195" stroke="${k}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M${x-8} 203 l-2 6 M${x} 205 v6 M${x+8} 203 l2 6" stroke="${k}" stroke-width="2.5" stroke-linecap="round"/>`).join('');
- return brow+xs.map((x,i)=>`<g class="eye"><ellipse cx="${x}" cy="197" rx="16.5" ry="19.5" fill="#fff"/><ellipse cx="${x}" cy="191" rx="15" ry="9" fill="#d9e6f5" opacity=".6"/><g class="pup" style="transform:translate(${st.lx}px,${st.ly}px)"><circle cx="${x}" cy="200" r="13.5" fill="url(#iris)"/><circle cx="${x}" cy="200" r="6.8" fill="#16121f"/><circle cx="${x+5}" cy="193.5" r="5" fill="#fff"/><circle cx="${x-4.5}" cy="205.5" r="2.2" fill="#fff" opacity=".9"/></g><path d="M${x-18} 193 Q${x} 172 ${x+18} 193" stroke="${k}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="${i?`M${x+16} 187 l8 -6 M${x+18} 192 l9 -2`:`M${x-16} 187 l-8 -6 M${x-18} 192 l-9 -2`}" stroke="${k}" stroke-width="3" stroke-linecap="round"/></g>`).join('')+(st.eyes==='sad'?'<path d="M248 214 q-8 13 0 18 q8 -5 0 -18z" fill="#8fd3ff"/><path d="M246 222 q-1 4 1 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>':'');
+ return brow+xs.map((x,i)=>`<g class="eye"><ellipse cx="${x}" cy="197" rx="16.5" ry="19.5" fill="#fff"/><ellipse cx="${x}" cy="191" rx="15" ry="9" fill="#d9e6f5" opacity=".6"/><g class="pup" style="transform:translate(${st.lx}px,${st.ly}px)"><circle cx="${x}" cy="200" r="13.5" fill="${IG()}"/><circle cx="${x}" cy="200" r="6.8" fill="#16121f"/><circle cx="${x+5}" cy="193.5" r="5" fill="#fff"/><circle cx="${x-4.5}" cy="205.5" r="2.2" fill="#fff" opacity=".9"/></g><path d="M${x-18} 193 Q${x} 172 ${x+18} 193" stroke="${k}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="${i?`M${x+16} 187 l8 -6 M${x+18} 192 l9 -2`:`M${x-16} 187 l-8 -6 M${x-18} 192 l-9 -2`}" stroke="${k}" stroke-width="3" stroke-linecap="round"/></g>`).join('')+(st.eyes==='sad'?'<path d="M248 214 q-8 13 0 18 q8 -5 0 -18z" fill="#8fd3ff"/><path d="M246 222 q-1 4 1 6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>':'');
 }
 function mouth(){
  const m='#c2456a',in_='#9c2f4a';
@@ -367,6 +373,7 @@ function render(){
 function dollLabel(){const o=OUTFITS[S.outfit]||OUTFITS[0];let t=`Baby doll wearing ${st.undressed?'no clothes':o.n.toLowerCase()}`;if(S.hat&&HATS[S.hat])t+=` and ${HATS[S.hat].n.toLowerCase()}`;if(st.snot)t+=', runny nose';if(st.boos.some(b=>!b.fixed))t+=', boo-boos';if(st.want)t+=`, wants the ${st.want.n}`;return t}
 
 /* ---------- small icons ---------- */
+const PALETTE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 10C24 10 8 30 8 52c0 22 18 38 36 38 8 0 10-6 8-12-2-6 2-12 10-12h12c12 0 18-8 18-20C92 26 74 10 50 10z" fill="#ffe3c4" stroke="#e0b27a" stroke-width="4"/><circle cx="30" cy="44" r="8" fill="#f5cd55"/><circle cx="44" cy="26" r="8" fill="#f58fbf"/><circle cx="64" cy="28" r="8" fill="#a98be6"/><circle cx="76" cy="46" r="8" fill="#3d8de0"/><circle cx="30" cy="66" r="8" fill="#d9682f"/></svg>';
 const BRUSH='<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="56" y="48" width="15" height="50" rx="7.5" fill="#e04f88" transform="rotate(-28 63 73)"/><ellipse cx="42" cy="36" rx="32" ry="27" fill="#ff6fa5"/><ellipse cx="42" cy="36" rx="24" ry="19" fill="#ffd1e3"/>'+[[30,28],[42,24],[54,28],[28,40],[42,38],[56,40],[36,50],[48,50]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#e04f88"/>`).join('')+'<path d="M20 26 q8 -12 22 -14" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/></svg>';
 const diaperIcon=d=>`<svg viewBox="118 372 164 124" aria-hidden="true">${doc(()=>diaperSVG(d))}</svg>`;
 const WIPES='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 44 Q50 6 70 44Z" fill="#fff" stroke="#cfe9fb" stroke-width="3"/><rect x="10" y="40" width="80" height="48" rx="14" fill="#7cc8ff"/><rect x="10" y="40" width="80" height="16" rx="8" fill="#fff" opacity=".25"/><rect x="28" y="58" width="44" height="12" rx="6" fill="#fff" opacity=".75"/></svg>';
@@ -375,6 +382,10 @@ const PASTE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 30 L70 2
 const TISSUE='<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 44 Q30 12 50 20 Q70 10 68 44Z" fill="#fff" stroke="#d9e6f0" stroke-width="3"/><rect x="12" y="42" width="76" height="46" rx="10" fill="#8fd0ff"/><rect x="12" y="42" width="76" height="14" rx="7" fill="#fff" opacity=".25"/><path d="M30 68 h40" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg>';
 const TOWELI='<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="18" y="16" width="64" height="70" rx="12" fill="#ffb8d2"/><path d="M18 62 h64 M18 72 h64" stroke="#fff" stroke-width="6"/></svg>';
 const BANDICON=`<svg viewBox="-40 -40 80 80" aria-hidden="true">${BANDAID(0,0,-30)}</svg>`;
+function headThumb(o){const keep={hair:S.hair,style:S.style},ks={face:st.face,eyes:st.eyes,lx:st.lx,ly:st.ly};Object.assign(S,o);Object.assign(st,{face:'smile',eyes:'open',lx:0,ly:0});
+ const h=`<svg viewBox="50 18 300 300" aria-hidden="true">${doc(()=>hairBack()+headSVG()+bangs())}</svg>`;Object.assign(S,keep);Object.assign(st,ks);return h}
+function eyeThumb(i){const keep=S.eye,ks={eyes:st.eyes,lx:st.lx,ly:st.ly};S.eye=i;Object.assign(st,{eyes:'open',lx:0,ly:0});
+ const h=`<svg viewBox="128 150 144 76" aria-hidden="true">${doc(()=>`<rect x="128" y="150" width="144" height="76" rx="30" fill="url(#skinR)"/>`+eyes())}</svg>`;S.eye=keep;Object.assign(st,ks);return h}
 const outfitThumb=i=>`<svg viewBox="70 272 260 290" aria-hidden="true">${doc(()=>bodySVG({outfit:i,legs:true,shoes:''}))}</svg>`;
 const hatThumb=k=>`<svg viewBox="${HATS[k].vb}" aria-hidden="true">${doc(()=>HATS[k].d())}</svg>`;
 const shoeThumb=k=>`<svg viewBox="112 496 176 70" aria-hidden="true">${doc(()=>SHOES[k].d())}</svg>`;
@@ -417,7 +428,7 @@ const lookAt=p=>look((p.x-200)/22,(p.y-200)/40);
 const FOODS=[{e:'🍼',n:'Milk',c:'#fff'},{e:'🍎',n:'Apple',c:'#ff6b6b'},{e:'🍌',n:'Banana',c:'#ffe066'},{e:'🍓',n:'Strawberry',c:'#ff4f6a'},{e:'🍪',n:'Cookie',c:'#b07a45'},{e:'🥦',n:'Broccoli',c:'#5cbf5a'}];
 const TOYS=[{e:'🧸',n:'teddy bear',s:'giggle'},{e:'⚽',n:'ball',s:'boing'},{e:'🎈',n:'balloon',s:'squeak'},{e:'🚗',n:'car',s:'vroom'},{e:'🦕',n:'dinosaur',s:'roar'},{e:'🥁',n:'drum',s:'drum'},{e:'📚',n:'book',s:'swish'},{e:'🦄',n:'unicorn',s:'sparkle'}];
 const NOTES=[523,587,659,784,880,1047],XYC=['#ff5b6e','#ff9f3c','#ffd23f','#5cc96a','#4fa8ff','#a77bff'];
-const ACTS=[['feed','🍼','#ffcf7a','Feed'],['diaper',diaperIcon(false),'#a9dcff','Diaper'],['hair',BRUSH,'#ffb3d4','Brush hair'],['teeth','🪥','#9be8d0','Brush teeth'],['bath','🛁','#9ccbff','Bath'],['care',BANDICON,'#ffc4c4','Owies and runny nose'],['toys','🧸','#ffe066','Toys'],['clothes','👗','#d6bcff','Dress up'],['music','🎵','#b8d4ff','Music']];
+const ACTS=[['feed','🍼','#ffcf7a','Feed'],['diaper',diaperIcon(false),'#a9dcff','Diaper'],['hair',BRUSH,'#ffb3d4','Hair and eyes'],['teeth','🪥','#9be8d0','Brush teeth'],['bath','🛁','#9ccbff','Bath'],['care',BANDICON,'#ffc4c4','Owies and runny nose'],['toys','🧸','#ffe066','Toys'],['clothes','👗','#d6bcff','Dress up'],['music','🎵','#b8d4ff','Music']];
 const DIAPER_STEPS=[{k:'off',l:'Take off dirty diaper',html:diaperIcon(true),c:'#fff4d6'},{k:'wipe',l:'Wipes',html:WIPES,c:'#e3f4ff'},{k:'powder',l:'Powder',html:POWDER,c:'#ffe8f1'},{k:'on',l:'Clean diaper',html:diaperIcon(false),c:'#e9fbe9'}];
 
 /* ---------- modes ---------- */
@@ -429,9 +440,15 @@ const M={
  diaper:{key:[200,440],enter(){st.undressed=true;st.diaper='dirty';st.step=0;sfx.boing();say('Uh oh! Stinky diaper!')},
   items:()=>st.step<4?[{...DIAPER_STEPS[st.step],cls:'pulse'}]:[{k:'again',l:'Again',html:diaperIcon(true),c:'#fff4d6'}],
   pick(k,b){if(k==='again')return enter('diaper');diaperStep(b)},tap(){diaperStep(null)}},
- hair:{tool:BRUSH,key:[200,140],enter(){st.mess=1;say('Oh no! Messy hair!')},
-  items:()=>[...['bow','bow2','flower','headband'].map(k=>({k,l:HATS[k].n,html:hatThumb(k),c:HATS[k].c,cls:S.hat===k?'on':''})),...(st.done?[{k:'again',l:'Messy again',html:BRUSH,c:'#ffe1ef'}]:[])],
-  pick(k){if(k==='again'){st.mess=1;st.done=false;render();renderTray();sfx.boing();say('Messy again!');return}wearHat(k)},
+ hair:{tool:BRUSH,key:[200,140],enter(){st.mess=1;st.htab='b';say('Oh no! Messy hair!')},
+  items(){const tabs={label:'Hair and eyes',cur:st.htab,tabs:[['b',BRUSH,'Brush and clips'],['c',PALETTE,'Hair colour'],['s','💇‍♀️','Hair style'],['e','👀','Eye colour']]};
+   if(st.htab==='c')return[tabs,...HAIR.map((c,i)=>({k:'hc:'+i,l:HAIRN[i]+' hair',html:headThumb({hair:i}),c:shade(c,.72),cls:S.hair===i?'on':''}))];
+   if(st.htab==='s')return[tabs,...STYLES.map((n,i)=>({k:'hs:'+i,l:n,html:headThumb({style:i}),c:'#ffe8f3',cls:S.style===i?'on':''}))];
+   if(st.htab==='e')return[tabs,...EYES.map((c,i)=>({k:'ey:'+i,l:EYEN[i]+' eyes',html:eyeThumb(i),c:shade(c,.8),cls:S.eye===i?'on':''}))];
+   return[tabs,...['bow','bow2','flower','headband'].map(k=>({k,l:HATS[k].n,html:hatThumb(k),c:HATS[k].c,cls:S.hat===k?'on':''})),...(st.done?[{k:'again',l:'Messy again',html:BRUSH,c:'#ffe1ef'}]:[])]},
+  pick(k){if(k.startsWith('tab:')){st.htab=k.slice(4);sfx.pop();renderTray(true);return}
+   if(k.startsWith('hc:'))return setHair(+k.slice(3));if(k.startsWith('hs:'))return setStyle(+k.slice(3));if(k.startsWith('ey:'))return setEyes(+k.slice(3));
+   if(k==='again'){st.mess=1;st.done=false;render();renderTray();sfx.boing();say('Messy again!');return}wearHat(k)},
   rub(p,d){if(Math.hypot(p.x-200,p.y-150)>200)return;sound('swish',130);if(Math.random()<d/90)burst(toScreen(p.x,p.y),['spark'],1,50);if(st.done)return;st.mess=Math.max(0,st.mess-d/1400);const g=$('#mess');if(g)g.setAttribute('opacity',st.mess);if(st.mess<=0){st.done=true;renderTray();celebrate('Pretty hair!')}}},
  teeth:{tool:'🪥',key:[200,250],enter(){st.plaque=1;st.face='teeth';say('Open wide! Brush brush brush!')},
   items:()=>[{k:'paste',l:'Toothpaste',html:PASTE,c:'#e2fbf3'},{k:'cup',l:'Rinse cup',html:'🥛',c:'#e8f4ff'},...(st.done?[{k:'again',l:'Brush again',html:'🪥',c:'#dcf8ee'}]:[])],
@@ -452,7 +469,7 @@ const M={
   pick(k,b){if(k==='again')return enter('care');if(k==='tissue')wipeNose(b);else bandage(b)},
   tap(p){if(st.snot&&Math.hypot(p.x-200,p.y-228)<50)return wipeNose(null);const bo=st.boos.find(x=>!x.fixed&&Math.hypot(p.x-x.x,p.y-x.y)<50);if(bo)return bandage(null,bo);tickle(p)}},
  clothes:{enter(){say('Dress up time!')},
-  items(){const tabs={tabs:[['o','👗','Outfits'],['h','👒','Hats'],['s','👟','Shoes']]};
+  items(){const tabs={label:'Clothes',cur:st.ctab,tabs:[['o','👗','Outfits'],['h','👒','Hats'],['s','👟','Shoes']]};
    if(st.ctab==='h')return[tabs,...['sunhat','crown','beanie','bunny','bow','flower'].map(k=>({k,l:HATS[k].n,html:hatThumb(k),c:HATS[k].c,cls:S.hat===k?'on':''}))];
    if(st.ctab==='s')return[tabs,...Object.keys(SHOES).map(k=>({k:'s:'+k,l:SHOES[k].n,html:shoeThumb(k),c:SHOES[k].c,cls:S.shoes===k?'on':''}))];
    return[tabs,...OUTFITS.map((o,i)=>({k:'o'+i,l:o.n,html:outfitThumb(i),c:shade(o.c,.78),cls:S.outfit===i?'on':''}))]},
@@ -460,6 +477,11 @@ const M={
    if(k.startsWith('s:')){const v=k.slice(2);S.shoes=S.shoes===v?'':v;save();sfx.boing();render();renderTray();if(S.shoes){burst(toScreen(200,540),['spark','heart'],6,90);say(pick(['New shoes!','Stomp stomp!','Pretty shoes!']))}return}
    if(k[0]==='o'&&OUTFITS[+k.slice(1)]){S.outfit=+k.slice(1);save();anim('twirl');sfx.sparkle();setTimeout(()=>{render();burst(toScreen(200,380),['spark','heart'],8,140)},360);say(pick(['So pretty!','I love it!','So cute!','Twirl!']));renderTray()}else wearHat(k)},tap(){anim('twirl');sfx.whoosh();setTimeout(tickle,400)}}
 };
+function same(){sfx.boing();anim('bop');tickle()}
+function setHair(i){if(S.hair===i)return same();S.hair=i;save();st.mess=0;st.done=true;sfx.sparkle();anim('pop');render();renderTray();burst(toScreen(200,100),['spark','star'],10,150);say(pick([HAIRN[i]+' hair!','Pretty hair!','I love it!']))}
+function setStyle(i){if(S.style===i)return same();S.style=i;save();st.mess=0;st.done=true;sfx.whoosh();anim('twirl');renderTray();setTimeout(()=>{render();burst(toScreen(200,120),['spark','heart'],10,160);sfx.sparkle()},360);say(pick(['New hair!','So pretty!',STYLES[i]+'!']))}
+function setEyes(i){if(st.busy)return;if(S.eye===i)return same();st.busy=true;S.eye=i;save();sfx.pop();st.eyes='closed';render();
+ setTimeout(()=>{st.eyes='open';render();renderTray();sfx.sparkle();burst(toScreen(200,197),['spark'],8,110);say(pick([EYEN[i]+' eyes!','Peekaboo!','I can see you!']));st.busy=false},500)}
 function wearHat(k){S.hat=S.hat===k?'':k;save();sfx.pop();render();renderTray();anim('pop');if(S.hat){burst(toScreen(200,80),['spark'],5,70);if(Math.random()<.5)say(pick(['Pretty!','I like it!','Yay!']))}}
 const thr={};function sound(n,ms){const t=Date.now();if(t-(thr[n]||0)>ms){thr[n]=t;sfx[n]()}}
 function addFoam(p){if(st.foam.length>28)return;const b={x:(p?p.x*.3+200*.7:200)+rnd(-38,38),y:250+rnd(-20,34),r:rnd(6,13)};st.foam.push(b);const g=$('#foam');if(g)g.insertAdjacentHTML('beforeend',bub(b))}
@@ -508,7 +530,7 @@ function toyPick(k,b){
 /* ---------- UI ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderTray(intro){
- tray.innerHTML=M[st.mode].items().map(it=>it.tabs?`<div class="tabs" role="tablist" aria-label="Clothes">${it.tabs.map(([k,e,l])=>`<button class="tab ${st.ctab===k?'on':''}" role="tab" aria-selected="${st.ctab===k}" aria-label="${l}" data-k="tab:${k}">${e}</button>`).join('')}</div>`:`<button class="it ${it.cls||''}" data-k="${esc(it.k)}" aria-label="${esc(it.l||it.k)}"${(it.cls||'').split(' ').includes('on')?' aria-pressed="true"':''} style="--c:${it.c||'#ffffff'};--l:${shade(it.c||'#ffffff',-.16)}">${it.html}</button>`).join('');
+ tray.innerHTML=M[st.mode].items().map(it=>it.tabs?`<div class="tabs" role="tablist" aria-label="${it.label}">${it.tabs.map(([k,e,l])=>`<button class="tab ${it.cur===k?'on':''}" role="tab" aria-selected="${it.cur===k}" aria-label="${l}" data-k="tab:${k}">${e}</button>`).join('')}</div>`:`<button class="it ${it.cls||''}" data-k="${esc(it.k)}" aria-label="${esc(it.l||it.k)}"${(it.cls||'').split(' ').includes('on')?' aria-pressed="true"':''} style="--c:${it.c||'#ffffff'};--l:${shade(it.c||'#ffffff',-.16)}">${it.html}</button>`).join('');
  if(intro&&!reduced)[...tray.querySelectorAll('.it,.tab')].forEach((el,i)=>el.animate([{transform:'scale(.4) translateY(24px)',opacity:0},{transform:'none',opacity:1}],{duration:460,delay:i*45,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'backwards'}));
 }
 function enter(mode){
@@ -569,8 +591,8 @@ gear.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDe
 function swatches(id,list,key,label){$(id).innerHTML=list.map((c,i)=>`<button class="sw ${S[key]===i?'on':''}" data-i="${i}" style="--c:${c}" aria-label="${label[i]}" aria-pressed="${S[key]===i}"></button>`).join('')}
 function openPanel(focus){
  swatches('#pSkin',SKIN,'skin',['Light','Light tan','Tan','Brown']);
- swatches('#pHair',HAIR,'hair',['Blonde','Light brown','Dark brown','Red']);
- swatches('#pEye',EYES,'eye',['Blue','Brown','Green']);
+ swatches('#pHair',HAIR,'hair',HAIRN);
+ swatches('#pEye',EYES,'eye',EYEN);
  $('#pStyle').innerHTML=STYLES.map((n,i)=>`<button class="pill ${S.style===i?'on':''}" data-i="${i}" aria-pressed="${S.style===i}">${n}</button>`).join('');
  for(const[id,k,l]of[['#pSound','sound','Sounds'],['#pVoice','voice','Talking voice']]){const b=$(id);b.classList.toggle('on',S[k]);b.setAttribute('aria-pressed',S[k]);b.textContent=`${l} ${S[k]?'on':'off'}`}
  if(!$('#pStatus').textContent)$('#pStatus').textContent=`Version ${APP_VERSION}`;
