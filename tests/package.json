@@ -1,0 +1,1 @@
+{"name":"babydoll-care-tests","private":true,"type":"commonjs","scripts":{"test":"node run.js"},"devDependencies":{"axe-core":"^4.10.2","playwright":"^1.63.0"}}
