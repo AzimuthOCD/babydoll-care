@@ -70,7 +70,7 @@ body[data-mode=stickers] #tray{display:none}
 #stage::before{content:"";position:absolute;left:50%;top:44%;width:min(110%,900px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#ffffffa6,#ffffff00 62%)}
 #stage::after{content:"";position:absolute;left:50%;bottom:1.5%;width:min(82%,540px,78dvh);aspect-ratio:3.6/1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#ffffffb3 55%,#ffffff40 56%,#ffffff40 60%,#fff0 61%)}
 #stage:focus-visible{box-shadow:inset 0 0 0 4px #1f5fb8}
-#wrap{position:absolute;inset:3% 2% 0;transform-origin:50% 92%;z-index:1}
+#wrap{position:absolute;inset:3% 2% 0;transform-origin:50% 92%;z-index:1;will-change:transform}
 #doll{width:100%;height:100%;display:block;overflow:visible}
 #doll .fb{transform-box:fill-box;transform-origin:center}
 #doll .lid{transform-box:fill-box;transform-origin:0% 100%}
@@ -81,7 +81,6 @@ body[data-mode=stickers] #tray{display:none}
 .plop{animation:plop .75s cubic-bezier(.3,1.5,.5,1) both}
 .popin{animation:popin .55s var(--spring) both}
 .wave{animation:wave 2.6s linear infinite}
-#doll .pup{transition:transform .18s ease-out}
 #tray{background:#fffffff0;border-radius:34px 34px 0 0;box-shadow:0 -6px 24px #8a5a7a1f;padding:16px 12px 18px;display:grid;place-items:center;position:relative;z-index:2}
 #items{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--gap);width:100%;max-width:calc(var(--cols)*var(--iw) + (var(--cols) - 1)*var(--gap));min-height:calc(var(--ih)*2 + var(--gap))}
 body[data-mode=home] #items{--cols:4;--iw:min(130px,calc((100vw - 70px)/4));min-height:calc(var(--ih)*3 + var(--gap)*2)}
@@ -206,7 +205,7 @@ body[data-mode=home] #home{display:none}
 </div></div>
 <script>
 {
-const APP_VERSION='5.1';
+const APP_VERSION='5.2';
 const $=s=>document.querySelector(s);
 const svg=$('#doll'),wrap=$('#wrap'),tray=$('#items'),fx=$('#fx'),tool=$('#tool'),stage=$('#stage'),panel=$('#parent'),gear=$('#gear');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -384,7 +383,7 @@ function eyes(){
  const brow=st.eyes==='sad'?xs.map((x,i)=>`<path d="M${x-15} ${i?156:166} Q${x} 156 ${x+15} ${i?166:156}" stroke="${k}" stroke-width="5" fill="none" stroke-linecap="round"/>`).join(''):xs.map(x=>`<path d="M${x-15} 160 Q${x} 150 ${x+15} 158" stroke="${k}" stroke-width="4.5" fill="none" stroke-linecap="round"/>`).join('');
  if(st.eyes==='happy')return brow+xs.map((x,i)=>`<path d="M${x-21} 210 Q${x} 180 ${x+21} 210" stroke="${k}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M${i?x+20:x-20} 206 l${i?9:-9} -6" stroke="${k}" stroke-width="4.5" stroke-linecap="round"/>`).join('');
  if(st.eyes==='closed')return brow+xs.map(x=>`<path d="M${x-21} 200 Q${x} 216 ${x+21} 200" stroke="${k}" stroke-width="6.5" fill="none" stroke-linecap="round"/><path d="M${x-10} 210 l-3 7 M${x} 212 v8 M${x+10} 210 l3 7" stroke="${k}" stroke-width="3.5" stroke-linecap="round"/>`).join('');
- return brow+xs.map((x,i)=>`<g class="eye" data-x="${x}"><clipPath id="ec${x}"><ellipse cx="${x}" cy="202" rx="24" ry="29"/></clipPath><ellipse cx="${x}" cy="202" rx="24" ry="29" fill="#fff"/><g clip-path="url(#ec${x})"><g class="pup" style="transform:translate(${st.lx}px,${st.ly}px)"><ellipse cx="${x}" cy="208" rx="18.5" ry="21.5" fill="${IG()}"/><ellipse cx="${x}" cy="210" rx="9.5" ry="11" fill="#140d18"/><ellipse cx="${x+7}" cy="199" rx="7" ry="8.5" fill="#fff"/><circle cx="${x-7}" cy="218" r="3.4" fill="#fff"/></g></g><ellipse cx="${x}" cy="202" rx="24" ry="29" fill="none" stroke="${k}" stroke-width="4"/><path d="M${x-25} 203 A25 30 0 0 1 ${x+25} 203" stroke="${k}" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="${i?`M${x+21} 188 l10 -8 M${x+24} 196 l11 -3`:`M${x-21} 188 l-10 -8 M${x-24} 196 l-11 -3`}" stroke="${k}" stroke-width="4.5" stroke-linecap="round"/></g>`).join('')+(st.eyes==='sad'?`<path d="M256 226 q-9 14 0 20 q9 -6 0 -20z" fill="#8fd3ff" stroke="${k}" stroke-width="2.5"/><path d="M254 234 q-1 4 1 6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>`:'');
+ return brow+xs.map((x,i)=>`<g class="eye" data-x="${x}"><clipPath id="ec${x}"><ellipse cx="${x}" cy="202" rx="24" ry="29"/></clipPath><ellipse cx="${x}" cy="202" rx="24" ry="29" fill="#fff"/><g clip-path="url(#ec${x})"><g class="pup" transform="translate(${st.lx} ${st.ly})"><ellipse cx="${x}" cy="208" rx="18.5" ry="21.5" fill="${IG()}"/><ellipse cx="${x}" cy="210" rx="9.5" ry="11" fill="#140d18"/><ellipse cx="${x+7}" cy="199" rx="7" ry="8.5" fill="#fff"/><circle cx="${x-7}" cy="218" r="3.4" fill="#fff"/></g></g><ellipse cx="${x}" cy="202" rx="24" ry="29" fill="none" stroke="${k}" stroke-width="4"/><path d="M${x-25} 203 A25 30 0 0 1 ${x+25} 203" stroke="${k}" stroke-width="7.5" fill="none" stroke-linecap="round"/><path d="${i?`M${x+21} 188 l10 -8 M${x+24} 196 l11 -3`:`M${x-21} 188 l-10 -8 M${x-24} 196 l-11 -3`}" stroke="${k}" stroke-width="4.5" stroke-linecap="round"/></g>`).join('')+(st.eyes==='sad'?`<path d="M256 226 q-9 14 0 20 q9 -6 0 -20z" fill="#8fd3ff" stroke="${k}" stroke-width="2.5"/><path d="M254 234 q-1 4 1 6" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>`:'');
 }
 function mouth(){
  const m=INKC,in_='#8a2a48';
@@ -403,7 +402,7 @@ function headSVG(){
  return `<ellipse cx="200" cy="292" rx="44" ry="10" fill="${shade(sk,-.22)}" opacity=".5"/>`+INK([98,302].map(x=>`<circle cx="${x}" cy="204" r="20" fill="${shade(sk,-.04)}"/>`).join('')+`<circle cx="200" cy="185" r="103" fill="url(#skinR)"/>`)+
  [98,302].map(x=>`<path d="M${x+(x<200?-6:6)} 196 q${x<200?-6:6} 8 0 16" stroke="${shade(sk,-.25)}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`).join('')+
  `<ellipse cx="136" cy="242" rx="21" ry="12" fill="#ff8aa8" opacity=".55"/><ellipse cx="264" cy="242" rx="21" ry="12" fill="#ff8aa8" opacity=".55"/>`+
- `<path d="M195 233 q5 4 10 0" stroke="${shade(sk,-.35)}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`+mouth()+eyes();
+ `<path d="M195 233 q5 4 10 0" stroke="${shade(sk,-.35)}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`+`<g class="face"><!--f-->${mouth()+eyes()}<!--/f--></g>`;
 }
 const bub=(b,c)=>`<g class="fb ${c||''}"><circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.r.toFixed(1)}" fill="url(#bubG)"/><circle cx="${(b.x-b.r*.35).toFixed(1)}" cy="${(b.y-b.r*.38).toFixed(1)}" r="${(b.r*.24).toFixed(1)}" fill="#fff"/></g>`;
 const DUCKS=[[92,390],[308,390],[200,386]];
@@ -441,9 +440,10 @@ function sceneSVG(){const two=f=>f(0)+f(400);
  const near=two(o=>[40,150,230,330].map((x,i)=>`<rect x="${x+o-5}" y="140" width="10" height="34" rx="4" fill="#9a6a3f"/><circle cx="${x+o}" cy="130" r="${i%2?18:23}" fill="#3fae5e"/><circle cx="${x+o-7}" cy="123" r="7" fill="#6fd08a"/>`).join('')+`<rect x="${o}" y="172" width="400" height="28" fill="#7d8196"/>`+[0,100,200,300].map(x=>`<rect x="${x+o+24}" y="184" width="50" height="5" rx="2.5" fill="#fff"/>`).join(''));
  return`<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice"><rect width="400" height="200" fill="#bfe8ff"/><circle cx="320" cy="44" r="22" fill="#ffe066"/><g class="scn s1">${clouds}</g><g class="scn s2">${far}</g><g class="scn s3">${hills}</g><g class="scn s4">${near}</g></svg>`}
 function binSVG(){return`<g transform="translate(${BIN[0]} 520)">${INK(`<path d="M-36 -30 L36 -30 L29 48 Q28 56 19 56 L-19 56 Q-28 56 -29 48Z" fill="${F('#7fd3b0')}"/><path d="M-15 -16 V42 M0 -16 V42 M15 -16 V42" stroke="#4fae88" stroke-width="5" stroke-linecap="round"/>`)}<g class="lid${st.lid?' open':''}">${INK(`<rect x="-42" y="-46" width="84" height="17" rx="8.5" fill="${F('#5fc79e')}"/><rect x="-13" y="-56" width="26" height="13" rx="6.5" fill="#5fc79e"/>`)}</g></g>`}
+const REN={};
 function render(){
  const fresh=st.fresh;st.fresh=null;
- svg.innerHTML=doc(()=>{
+ const html=doc(()=>{
   const Z={h:'',L:'',R:'',b:''};
   st.dirt.forEach((d,i)=>{Z[zone(d.x,d.y)]+=dirtSVG(d,i)});
   st.boos.forEach(b=>{Z[zone(b.x,b.y)]+=b.fixed?`<g class="fb ${b.just?'stick':''}">${BANDAID(b.x,b.y,b.r)}</g>`:BOO(b.x,b.y);b.just=false});
@@ -471,8 +471,11 @@ function render(){
   if(st.want)s+=`<g class="fb ${fresh==='want'?'popin':''}"><g class="think"><circle cx="262" cy="116" r="9" fill="#fff"/><circle cx="286" cy="92" r="14" fill="#fff"/><ellipse cx="346" cy="38" rx="72" ry="60" fill="${F('#ffffff')}" stroke="#eadcff" stroke-width="4"/>${st.want.d?`<g transform="translate(346 40) scale(.5) translate(-200 -430)">${diaperSVG(true)}</g>`:`<text x="346" y="66" font-size="72" text-anchor="middle">${st.want.e}</text>`}</g></g>`;
   return s;
  });
- svg.setAttribute('aria-label',dollLabel());
- rigEls();
+ /* redraw as little as possible: nothing if nothing changed, only the face if only the face changed */
+ const a=html.indexOf('<!--f-->'),b=html.indexOf('<!--/f-->'),outer=a<0?html:html.slice(0,a)+html.slice(b),face=a<0?'':html.slice(a+8,b),fg=svg.querySelector('.face');
+ if(outer===REN.outer&&fg){if(face!==REN.face){fg.innerHTML=face;REN.face=face;RIG.els.eyes=[...svg.querySelectorAll('.eye')];RIG.els.pups=[...svg.querySelectorAll('.pup')]}}
+ else{svg.innerHTML=html;REN.outer=outer;REN.face=face;rigEls()}
+ const lb=dollLabel();if(lb!==REN.lb){REN.lb=lb;svg.setAttribute('aria-label',lb)}
 }
 
 /* ---------- rig: a tiny puppet system so she moves like a soft toy ----------
@@ -480,7 +483,7 @@ function render(){
    with short one-shot moves (jump, bop, twirl, wave...). Each move is a function of
    progress p (0..1) that adds to the pose, so moves can overlap and always ease home. */
 const RIG={acts:[],els:null,lean:0,leanT:0};
-function rigEls(){const q=c=>svg.querySelector(c);RIG.els={b:q('.rb'),hb:q('.rhb'),h:q('.rh'),L:q('.raL'),R:q('.raR'),sh:q('.rs'),eyes:[...svg.querySelectorAll('.eye')]}}
+function rigEls(){const q=c=>svg.querySelector(c);RIG.els={b:q('.rb'),hb:q('.rhb'),h:q('.rh'),L:q('.raL'),R:q('.raR'),sh:q('.rs'),eyes:[...svg.querySelectorAll('.eye')],pups:[...svg.querySelectorAll('.pup')]}}
 const cl=v=>v<0?0:v>1?1:v,bump=(p,a,b)=>Math.sin(Math.PI*cl((p-a)/(b-a))),ss=(p,a,b)=>{const t=cl((p-a)/(b-a));return t*t*(3-2*t)};
 const ACT={
  jump:{d:820,f(p,P){const c=bump(p,0,.2),a=bump(p,.16,.62),l=bump(p,.58,.8),s=bump(p,.78,1);P.sy+=-.08*c+.06*a-.1*l+.025*s;P.sx+=.06*c-.035*a+.08*l-.02*s;P.y-=48*a;P.aL+=-8*c+115*a+20*l;P.aR+=-8*c+115*a+20*l;P.h+=5*Math.sin(p*Math.PI*2)*a;P.hy-=4*a}},
@@ -501,9 +504,10 @@ const ACT={
 function act(n,o){if(reduced||!ACT[n])return;RIG.acts=RIG.acts.filter(a=>a.n!==n);RIG.acts.push({n,o:o||{},t:performance.now()})}
 const anim=act;
 let blinkAt=performance.now()+2000,blinkT=0,blink2=false;
+function SA(el,k,v){if(!el)return;const c=el.__a||(el.__a={});if(c[k]!==v){c[k]=v;el.setAttribute(k,v)}}
 function frame(now){
  requestAnimationFrame(frame);const E=RIG.els;if(!E||!E.b)return;const t=now/1000;
- if(!RIG.acts.length&&pid===null&&!D&&!blinkT&&Math.abs(RIG.lean)<.05&&Math.abs(RIG.reach||0)<.05&&now-(RIG.last||0)<30)return;RIG.last=now;
+ if((D||!RIG.acts.length)&&now-(RIG.last||0)<30)return;RIG.last=now;
  const P={y:0,sx:1,sy:1,r:0,fx:1,h:0,hy:0,aL:0,aR:0,bl:0};
  if(!reduced){const bs=st.sleep?.8:1.7,ba=st.sleep?2.2:1;P.sy+=.011*ba*Math.sin(t*bs);P.sx-=.005*ba*Math.sin(t*bs);if(st.drive){P.y+=1.8*Math.sin(t*11)+1.2*Math.sin(t*7.3);P.r+=.6*Math.sin(t*5)}P.r+=.6*Math.sin(t*.55);P.h+=2.4*Math.sin(t*.8+.6);P.aL+=3.5*Math.sin(t*1.15);P.aR+=3.5*Math.sin(t*1.15+1.4);if(st.bath)P.y+=3*Math.sin(t*1.5)}
  if(hurt()){P.h+=5;P.hy+=4;P.aL-=6;P.aR-=6}
@@ -512,12 +516,14 @@ function frame(now){
  if(now>blinkAt){blinkT=now;blinkAt=now+rnd(2200,5200);blink2=Math.random()<.22}
  if(blinkT){const p=(now-blinkT)/180;if(p<1)P.bl=Math.sin(p*Math.PI);else if(blink2&&p>1.5){blinkT=now;blink2=false}else if(!blink2)blinkT=0}
  if(st.hold){P.aL=0;P.aR=0}
- const f=st.bath?420:560,n=v=>v.toFixed(2);
- E.b.setAttribute('transform',`translate(0 ${n(P.y)}) translate(200 ${f}) rotate(${n(P.r)}) scale(${n(P.sx*P.fx)} ${n(P.sy)}) translate(-200 -${f})`);
- const ht=`translate(0 ${n(P.hy)}) rotate(${n(P.h)} 200 290)`;E.hb&&E.hb.setAttribute('transform',ht);E.h&&E.h.setAttribute('transform',ht);
- E.L&&E.L.setAttribute('transform',`rotate(${n(P.aL)} 150 308)`);E.R&&E.R.setAttribute('transform',`rotate(${n(-P.aR)} 250 308)`);
- if(E.sh){const k=Math.max(.55,1+P.y/150);E.sh.setAttribute('transform',`translate(200 560) scale(${n(k*Math.abs(P.fx)*.3+k*.7)} ${n(k)}) translate(-200 -560)`);E.sh.setAttribute('opacity',n(.4+.6*k))}
- E.eyes.forEach(e=>{const x=e.dataset.x;e.setAttribute('transform',P.bl?`translate(${x} 202) scale(1 ${n(1-.94*P.bl)}) translate(-${x} -202)`:'')});
+ const f=st.bath?420:560,n=v=>v.toFixed(2),a=v=>(Math.round(v*4)/4).toFixed(2),q=v=>(Math.round(v*2)/2).toFixed(1);
+ /* only touch an attribute when it really changes: every change makes the browser redraw the whole doll */
+ SA(E.b,'transform',`translate(0 ${q(P.y)}) translate(200 ${f}) rotate(${a(P.r)}) scale(${n(P.sx*P.fx)} ${n(P.sy)}) translate(-200 -${f})`);
+ const ht=`translate(0 ${q(P.hy)}) rotate(${a(P.h)} 200 290)`;SA(E.hb,'transform',ht);SA(E.h,'transform',ht);
+ SA(E.L,'transform',`rotate(${a(P.aL)} 150 308)`);SA(E.R,'transform',`rotate(${a(-P.aR)} 250 308)`);
+ if(E.sh){const k=Math.max(.55,1+P.y/150);SA(E.sh,'transform',`translate(200 560) scale(${n(k*Math.abs(P.fx)*.3+k*.7)} ${n(k)}) translate(-200 -560)`);SA(E.sh,'opacity',n(.4+.6*k))}
+ st.lx+=((st.tx||0)-st.lx)*.45;st.ly+=((st.ty||0)-st.ly)*.45;const pt=`translate(${q(st.lx)} ${q(st.ly)})`;E.pups.forEach(g=>SA(g,'transform',pt));
+ E.eyes.forEach(e=>{const x=e.dataset.x;SA(e,'transform',P.bl?`translate(${x} 202) scale(1 ${n(1-.94*P.bl)}) translate(-${x} -202)`:'')});
 }
 requestAnimationFrame(frame);
 function dollLabel(){const o=OUTFITS[st.pj?2:S.outfit]||OUTFITS[0];let t=`Baby doll wearing ${st.undressed?'no clothes':o.n.toLowerCase()}`;if(S.hat&&HATS[S.hat])t+=` and ${HATS[S.hat].n.toLowerCase()}`;if(st.snot)t+=', runny nose';if(st.boos.some(b=>!b.fixed))t+=', boo-boos';if(st.shades)t+=', sunglasses';if(st.buckle)t+=', buckled into her car seat';if(st.blanket)t+=', tucked in under a blanket';if(st.hold)t+=`, holding the ${st.hold.n}`;if(st.sleep)t+=', fast asleep';if(st.want)t+=`, wants ${st.want.lbl||'the '+st.want.n}`;return t}
@@ -574,7 +580,7 @@ function setFace(face,eyes='open',ms=0){st.face=face;st.eyes=eyes;render();clear
 function celebrate(text){sfx.yay();if(text)say(text+(S.name&&Math.random()<.35?` ${S.name} is happy!`:''));anim('jump');setFace(st.mode==='teeth'?'grin':'open','happy',1500);const c=toScreen(200,230);ring(c);burst(c,['star','heart','spark'],16,210);award(c)}
 function tickle(p){sfx.giggle();act('giggle');setFace('open','happy',900);burst(p?toScreen(p.x,p.y):toScreen(200,300),['heart','spark'],5,80);if(Math.random()<.35)say(pick(['Hee hee!','That tickles!','I love you!',...(S.name?[`I'm ${S.name}!`]:[])]))}
 let lookT;
-function look(dx,dy){st.lx=Math.max(-5,Math.min(5,dx));st.ly=Math.max(-4,Math.min(4,dy));svg.querySelectorAll('.pup').forEach(g=>g.style.transform=`translate(${st.lx}px,${st.ly}px)`);clearTimeout(lookT);lookT=setTimeout(()=>look(0,0),1800)}
+function look(dx,dy){st.tx=Math.max(-5,Math.min(5,dx));st.ty=Math.max(-4,Math.min(4,dy));clearTimeout(lookT);lookT=setTimeout(()=>look(0,0),1800)}
 const lookAt=p=>look((p.x-200)/22,(p.y-200)/40);
 
 /* ---------- data ---------- */
