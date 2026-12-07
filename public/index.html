@@ -206,7 +206,7 @@ body[data-mode=home] #home{display:none}
 </div></div>
 <script>
 {
-const APP_VERSION='5.0';
+const APP_VERSION='5.1';
 const $=s=>document.querySelector(s);
 const svg=$('#doll'),wrap=$('#wrap'),tray=$('#items'),fx=$('#fx'),tool=$('#tool'),stage=$('#stage'),panel=$('#parent'),gear=$('#gear');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -618,12 +618,12 @@ const M={
   pick(k,b){sfx.note(NOTES[k]);act('dance',{dir:(RIG.dir=-(RIG.dir||1))});floatUp(center(b),'note');if(Math.random()<.3)setFace('open','happy',500)},tap:tickle},
  feed:{keeps:k=>k==='wipe',ghost:k=>k==='wipe'?WIPE1:null,scrubs:k=>k==='wipe',
   scrub(k,p,dd,d){sound('swish',150);RIG.leanT=Math.max(-8,Math.min(8,(p.x-200)/12));const sp=faceDirt();
-   if(!sp.length){d.rub=(d.rub||0)+dd;if(Math.random()<.03)sfx.giggle();if(d.rub<320)return false;setFace('open','happy',900);act('giggle');say('Hee hee! Already clean!');return true}
-   if(!scrubSpots(sp,p,dd,40))return false;st.dirt=st.dirt.filter(x=>!sp.includes(x));setFace('smile','happy',1100);renderTray();sfx.sparkle();act('giggle');say(pick(['All clean!','Squeaky clean!','Thank you!']));return true},
+   if(!sp.length){d.rub=(d.rub||0)+dd;if(Math.random()<.03)sfx.giggle();if(d.rub<320)return false;setFace('open','happy',900);act('giggle');say('Hee hee! Already clean!');if(st.ate)setTimeout(fullUp,900);return true}
+   if(!scrubSpots(sp,p,dd,40))return false;st.dirt=st.dirt.filter(x=>!sp.includes(x));setFace('smile','happy',1100);renderTray();sfx.sparkle();act('giggle');say(pick(['All clean!','Squeaky clean!','Thank you!']));if(st.ate)setTimeout(fullUp,900);return true},
   enter(){st.bib=true;newFood();say(`I'm hungry! I want ${st.want.w}!`)},items:()=>[...FOODS.map((f,i)=>({k:i,l:f.n,html:f.e,c:'#fff7e2'})),{k:'wipe',l:'Baby wipes',html:WIPES,c:'#e3f4ff',cls:faceDirt().length?'pulse':''}],
-  target:k=>k==='wipe'?{x:200,y:236,r:110}:{x:200,y:256,r:92},accept:k=>k==='wipe'||FOODS[k]===st.want,
+  target:k=>k==='wipe'?{x:200,y:236,r:110}:{x:200,y:256,r:92},accept:k=>k==='wipe'||(!!st.want&&FOODS[k]===st.want),
   hover(k,lv,acc){if(k==='wipe')return lv===2?setFace('o','closed'):restoreFace();if(acc)return lv===2?setFace('open','open'):lv===1?setFace('o','open'):restoreFace();if(lv===2){setFace('sad','open');act('shake')}else restoreFace()},
-  refuse(k){sfx.nope();act('shake');setFace('sad','open',1100);say(st.want?pick([`No no! I want ${st.want.w}!`,`Not that! I want ${st.want.w}!`]):'I\u2019m still chewing!')},
+  refuse(k){sfx.nope();act('shake');setFace('sad','open',1100);say(st.want?pick([`No no! I want ${st.want.w}!`,`Not that! I want ${st.want.w}!`]):st.ate?'No thank you! I\u2019m full!':'I\u2019m still chewing!')},
   pick:(k,b)=>k==='wipe'?wipeFace(b):FOODS[k]===st.want?feed(k,b):M.feed.refuse(k),tap:tickle},
  diaper:{key:[200,440],enter(){st.undressed=true;st.diaper='dirty';st.step=0;sfx.boing();say('Uh oh! Stinky diaper!')},
   items:()=>st.step<4?[{...DIAPER_STEPS[st.step],cls:'pulse'}]:[{k:'again',l:'Again',html:diaperIcon(true),c:'#fff4d6'}],
@@ -646,22 +646,22 @@ const M={
   pick(k){if(k.startsWith('tab:')){st.htab=k.slice(4);sfx.pop();renderTray(true);return}
    if(k.startsWith('hc:'))return setHair(+k.slice(3));if(k.startsWith('hs:'))return setStyle(+k.slice(3));if(k.startsWith('ey:'))return setEyes(+k.slice(3));
    if(k==='again'){st.mess=1;st.done=false;render();renderTray();sfx.boing();say('Messy again!');return}wearHat(k)},
-  rub(p,d){if(Math.hypot(p.x-200,p.y-150)>200)return;sound('swish',130);if(Math.random()<d/90)burst(toScreen(p.x,p.y),['spark'],1,50);if(st.done)return;st.mess=Math.max(0,st.mess-d/1400);const g=$('#mess');if(g)g.setAttribute('opacity',st.mess);if(st.mess<=0){st.done=true;renderTray();celebrate('Pretty hair!')}}},
+  rub(p,d){if(Math.hypot(p.x-200,p.y-150)>200)return;sound('swish',130);if(Math.random()<d/90)burst(toScreen(p.x,p.y),['spark'],1,50);if(st.done)return;st.mess=Math.max(0,st.mess-d/1400);const g=$('#mess');if(g)g.setAttribute('opacity',st.mess);if(st.mess<=0){st.done=true;renderTray();celebrate('Pretty hair!');finish()}}},
  teeth:{tool:'🪥',key:[200,250],enter(){st.plaque=1;st.face='teeth';say('Open wide! Brush brush brush!')},
   items:()=>[{k:'paste',l:'Toothpaste',html:PASTE,c:'#e2fbf3'},{k:'cup',l:'Rinse cup',html:'🥛',c:'#e8f4ff'},...(st.done?[{k:'again',l:'Brush again',html:'🪥',c:'#dcf8ee'}]:[])],
   target:k=>k==='again'?null:{x:200,y:256,r:100},
   pick(k){if(k==='again')return enter('teeth');if(k==='paste'){sfx.pop();for(let i=0;i<6;i++)addFoam();burst(toScreen(200,250),['bubble'],4,70)}else{sfx.splash();st.foam=[];render();say(st.done?'Swish swish! All done!':'Swish swish!');burst(toScreen(200,250),['drop'],6,90)}},
-  rub(p,d){if(Math.hypot(p.x-200,p.y-250)>160)return;sound('swish',110);if(Math.random()<d/45)addFoam(p);if(st.done)return;st.plaque=Math.max(0,st.plaque-d/1200);const g=$('#plaque');if(g)g.setAttribute('opacity',st.plaque);if(st.plaque<=0){st.done=true;st.foam=[];st.face='grin';render();renderTray();celebrate('Sparkly teeth!');setTimeout(()=>{sfx.sparkle();burst(toScreen(200,250),['spark'],6,60)},700)}}},
+  rub(p,d){if(Math.hypot(p.x-200,p.y-250)>160)return;sound('swish',110);if(Math.random()<d/45)addFoam(p);if(st.done)return;st.plaque=Math.max(0,st.plaque-d/1200);const g=$('#plaque');if(g)g.setAttribute('opacity',st.plaque);if(st.plaque<=0){st.done=true;st.foam=[];st.face='grin';render();renderTray();celebrate('Sparkly teeth!');finish(3600);setTimeout(()=>{sfx.sparkle();burst(toScreen(200,250),['spark'],6,60)},700)}}},
  bath:{tool:'🧽',key:[200,260],enter(){st.boos=[];st.undressed=true;st.bath=true;st.ducks=0;if(st.dirt.filter(d=>d.a>0).length<4)[[156,148],[258,226],[112,372],[290,352],[196,332],[146,262],[232,400]].forEach(p=>st.dirt.push(mkDirt(p[0]+rnd(-6,6),p[1]+rnd(-6,6),rnd(14,20),'#8a5632','mud')));sfx.splash();say('Bath time! Splish splash!')},
-  items:()=>st.towel?[]:st.bath?[{k:'duck',l:'Rubber duck',html:'🐤',c:'#fff7cf'},{k:'shower',l:'Shower',html:'🚿',c:'#e3f4ff'},{k:'towel',l:'Towel',html:TOWELI,c:'#ffe8f1'}]:[{k:'again',l:'Bath again',html:'🛁',c:'#e3f4ff'}],
+  items:()=>st.towel?[]:st.bath?[{k:'duck',l:'Rubber duck',html:'🐤',c:'#fff7cf'},{k:'shower',l:'Shower',html:'🚿',c:'#e3f4ff'},{k:'towel',l:'Towel',html:TOWELI,c:'#ffe8f1',cls:st.done?'pulse':''}]:[{k:'again',l:'Bath again',html:'🛁',c:'#e3f4ff'}],
   target:k=>k==='again'?null:k==='duck'?{x:200,y:398,r:190}:{x:200,y:270,r:170},
   pick(k){if(k==='again')return enter('bath');
    if(k==='duck'){const x=DROP?Math.max(60,Math.min(340,toSvg(DROP.x,DROP.y).x)):DUCKS[st.dk.length%3][0];st.dk.push([x,388]);if(st.dk.length>3)st.dk.shift();st.ducks=st.dk.length;st.fresh='duck';render();const dp=toScreen(x,388);setTimeout(()=>{sfx.splash();burst(dp,['drop'],5,60)},330);sfx.squeak();floatUp(dp,'heart');if(st.ducks===1)say('Ducky!')}
-   if(k==='shower'){sfx.splash();setTimeout(sfx.splash,320);setTimeout(sfx.splash,640);const r=stage.getBoundingClientRect();for(let i=0;i<(reduced?6:28);i++)setTimeout(()=>{const e=part('drop',rnd(18,28)),x=r.left+r.width*rnd(.25,.75);e.animate([{transform:`translate(${x}px,${r.top}px)`},{transform:`translate(${x}px,${r.top+r.height*.75}px)`,opacity:.2}],{duration:700,easing:'ease-in'}).onfinish=()=>e.remove()},i*40);setTimeout(()=>{st.bubbles=[];st.dirt=[];render();if(!st.done){st.done=true;celebrate('All clean!')}},900)}
-   if(k==='towel'){st.towel=true;st.bubbles=[];st.dirt=[];render();renderTray();sfx.whoosh();say('All dry! Cozy!');setTimeout(()=>{st.towel=false;st.bath=false;st.undressed=false;st.ducks=0;st.dk=[];render();renderTray(true);celebrate('So clean!')},1700)}},
+   if(k==='shower'){sfx.splash();setTimeout(sfx.splash,320);setTimeout(sfx.splash,640);const r=stage.getBoundingClientRect();for(let i=0;i<(reduced?6:28);i++)setTimeout(()=>{const e=part('drop',rnd(18,28)),x=r.left+r.width*rnd(.25,.75);e.animate([{transform:`translate(${x}px,${r.top}px)`},{transform:`translate(${x}px,${r.top+r.height*.75}px)`,opacity:.2}],{duration:700,easing:'ease-in'}).onfinish=()=>e.remove()},i*40);setTimeout(()=>{st.bubbles=[];st.dirt=[];render();if(!st.done){st.done=true;renderTray();celebrate('All clean!');setTimeout(()=>{if(st.mode==='bath'&&st.bath)say('Towel please!')},2200)}},900)}
+   if(k==='towel'){st.towel=true;st.bubbles=[];st.dirt=[];render();renderTray();sfx.whoosh();say('All dry! Cozy!');setTimeout(()=>{st.towel=false;st.bath=false;st.undressed=false;st.ducks=0;st.dk=[];render();renderTray(true);celebrate('So clean!');finish()},1700)}},
   rub(p,d){if(!st.bath||st.towel)return;sound('splash',260);if(Math.random()<d/30&&st.bubbles.length<70){const b={x:p.x+rnd(-18,18),y:p.y+rnd(-18,18),r:rnd(7,17)};st.bubbles.push(b);$('#bub').insertAdjacentHTML('beforeend',bub(b,'bin'))}
    st.dirt.forEach((s,i)=>{if(s.a>0&&Math.hypot(p.x-s.x,p.y-s.y)<s.r+55){s.a-=d/260;const e=$('#d'+i);if(e)e.setAttribute('opacity',Math.max(0,s.a));if(s.a<=0)burst(toScreen(s.x,s.y),['spark','bubble'],3,50)}});
-   if(!st.done&&st.dirt.length&&st.dirt.every(s=>s.a<=0)){st.done=true;st.dirt=[];celebrate('All clean!')}}},
+   if(!st.done&&st.dirt.length&&st.dirt.every(s=>s.a<=0)){st.done=true;st.dirt=[];renderTray();celebrate('All clean!');setTimeout(()=>{if(st.mode==='bath'&&st.bath)say('Towel please!')},2200)}}},
  toys:{enter(){newWant();say('Let’s play! I want the '+st.want.n+'!')},items:()=>st.shown.map(t=>({k:t.e,l:t.n,html:t.e,c:'#fff8dc'})),pick:toyPick,tap:tickle,
   target:()=>({x:200,y:390,r:150}),accept:k=>!st.want||st.want.e===k,refuse:(k,b)=>toyPick(k,b),
   hover(k,lv,acc){if(lv<2)return restoreFace();if(acc){setFace('open','happy');act('bop')}else{setFace('o','open');act('shake')}}},
@@ -704,6 +704,7 @@ function spit(from){
  [1020,1462,1581].forEach((t,i)=>setTimeout(()=>sfx.tok(.12-i*.03),reduced?100:t));
  setTimeout(()=>{sfx.yay();say(pick(["I'm a big strong girl!","I'm a big girl!","Big girl muscles!","I'm so strong!",...(S.name?[`${S.name} is a big girl!`]:[])]));burst(toScreen(90,250),['star','spark'],7,90);burst(toScreen(310,250),['star','spark'],7,90)},300);
  setTimeout(()=>{st.flex=false;st.busy=false;restoreFace()},2700)}
+function fullUp(){if(st.mode!=='feed'||st.done)return;st.done=true;celebrate(pick(['All full! Yummy!','My tummy is happy!']));finish(3200)}
 const faceDirt=()=>st.dirt.filter(d=>d.y<300&&d.t!=='mud');
 function wipeFace(b){
  if(st.busy)return;st.busy=true;const face=toScreen(200,252),f=fly(WIPE1,center(b),face,520),spots=faceDirt();
@@ -712,7 +713,7 @@ function wipeFace(b){
   [0,240,480,720].forEach(t=>setTimeout(sfx.swish,t));act('giggle');
   f.e.animate([{transform:`translate(${face.x-55}px,${face.y-10}px) rotate(-10deg)`},{transform:`translate(${face.x+55}px,${face.y+10}px) rotate(10deg)`}],{duration:240,iterations:4,direction:'alternate',easing:'ease-in-out'}).onfinish=()=>{
    f.e.remove();spots.forEach(d=>burst(toScreen(d.x,d.y),['spark','bubble'],3,50));st.dirt=st.dirt.filter(d=>!spots.includes(d));
-   setFace('smile','happy',1000);renderTray();sfx.sparkle();say(spots.length?pick(['All clean!','Squeaky clean!','Thank you!']):'Hee hee! Already clean!');st.busy=false};
+   setFace('smile','happy',1000);renderTray();sfx.sparkle();say(spots.length?pick(['All clean!','Squeaky clean!','Thank you!']):'Hee hee! Already clean!');st.busy=false;if(st.ate)setTimeout(fullUp,900)};
   if(!reduced)spots.forEach((d,j)=>{let a=1;const e=$('#d'+st.dirt.indexOf(d)),fade=setInterval(()=>{a-=.12;if(e)e.setAttribute('opacity',Math.max(0,a).toFixed(2));if(a<=0)clearInterval(fade)},80+j*10)})};
 }
 function feed(k,b){
@@ -723,7 +724,7 @@ function feed(k,b){
   if(bottle){act('nod');sfx.glug();setTimeout(sfx.glug,560);setTimeout(()=>{fl.e.remove();after()},1150)}
   else{fl.e.remove();let n=0;const chew=()=>{st.face=n%2?'open':'chew';render();sfx.chomp();if(++n<5)setTimeout(chew,190);else after()};chew()}
  };
- function after(){st.fed++;act('nod');st.want=null;setTimeout(()=>{if(st.mode!=='feed'||st.want)return;newFood();st.fresh='want';render();say(pick([`Now ${st.want.w}!`,`More! I want ${st.want.w}!`,`Can I have ${st.want.w}?`]))},1700);setFace('smile','happy',1100);floatUp(toScreen(200,200),'heart');say(bottle?'Mmm, milk!':f.n+'! Yummy!');
+ function after(){st.fed++;act('nod');st.want=null;st.ate=true;setTimeout(()=>{if(st.mode!=='feed')return;if(faceDirt().length){act('pop');say(pick(['Wipe my face please!','Messy face! Wipe wipe?']))}else fullUp()},1700);setFace('smile','happy',1100);floatUp(toScreen(200,200),'heart');say(bottle?'Mmm, milk!':f.n+'! Yummy!');
   if(!bottle&&Math.random()<.7&&st.dirt.length<12){const q=pick([[172,268],[228,268],[200,286],[154,256],[246,256],[132,236],[268,236],[186,278]]);st.dirt.push(mkDirt(q[0]+rnd(-5,5),q[1]+rnd(-4,4),rnd(11,15),f.c,f.t||'food'))}render();renderTray();
   if(st.fed%3===0)award(toScreen(200,200));
   if(st.fed%5===0)setTimeout(()=>{sfx.burp();setTimeout(sfx.giggle,450);setFace('open','happy',900);say('Burp! Hee hee!')},1300);
@@ -735,7 +736,7 @@ function diaperStep(b){
  if(s==='off'){st.diaper='off';st.lid=true;render();say('Pee-yew!');const bin=toScreen(BIN[0],BIN[1]-10),f=fly(diaperIcon(true),DROP||hip,bin,600);f.a.onfinish=()=>{f.e.animate([{transform:`translate(${bin.x}px,${bin.y}px) scale(1)`},{transform:`translate(${bin.x}px,${bin.y+40}px) scale(.3)`,opacity:0}],{duration:280,easing:'ease-in',fill:'forwards'}).onfinish=()=>{f.e.remove();sfx.drum();st.lid=false;render();burst(bin,['puff','star'],6,70);setTimeout(()=>say('Bye bye stinky!'),200);[[184,438],[216,446],[199,459]].forEach(([x,y])=>{const q=mkDirt(x+rnd(-4,4),y+rnd(-4,4),rnd(9,12),'#c79a4a','food');q.bum=true;st.dirt.push(q)});render();next()}}}
  if(s==='wipe'){const f=fly(WIPE1,from,hip,500);f.a.onfinish=()=>{st.dirt=st.dirt.filter(x=>!x.bum);render();f.e.animate([{transform:`translate(${hip.x-50}px,${hip.y}px) rotate(-8deg)`},{transform:`translate(${hip.x+50}px,${hip.y}px) rotate(8deg)`}],{duration:260,iterations:4,direction:'alternate',easing:'ease-in-out'}).onfinish=()=>{f.e.remove();burst(hip,['spark'],5,70);next()};[0,260,520,780].forEach(t=>setTimeout(sfx.swish,t))};say('Wipe wipe!')}
  if(s==='powder'){const f=fly(POWDER,from,{x:hip.x,y:hip.y-60},500);f.a.onfinish=()=>{sfx.puff();burst(hip,['puff'],10,90);setTimeout(()=>{f.e.remove();next()},500)};say('Puff puff!')}
- if(s==='on'){const f=fly(diaperIcon(false),from,hip,600);f.a.onfinish=()=>{f.e.remove();st.diaper='on';render();celebrate('All clean!');st.step++;renderTray(true);setTimeout(()=>{st.undressed=false;st.busy=false;render();anim('pop')},1300)}}
+ if(s==='on'){const f=fly(diaperIcon(false),from,hip,600);f.a.onfinish=()=>{f.e.remove();st.diaper='on';render();celebrate('All clean!');st.step++;renderTray(true);finish(3400);setTimeout(()=>{st.undressed=false;st.busy=false;render();anim('pop')},1300)}}
 }
 function wipeNose(b){
  if(st.busy)return;st.busy=true;const nose=toScreen(200,228),f=fly(TISSUE1,b?center(b):nose,nose,550);
@@ -748,7 +749,7 @@ function bandage(b,t){
  st.busy=true;const to=toScreen(t.x,t.y),f=fly(BANDICON,b?center(b):to,to,600);
  f.a.onfinish=()=>{f.e.remove();t.fixed=true;t.just=true;render();act('pop');sfx.pop();setTimeout(sfx.sparkle,120);floatUp(to,'heart');say(pick(['Kiss it better!','Thank you!','Band-aid!']));st.busy=false;checkCare()};
 }
-function checkCare(){if(!hurt()&&!st.done){st.done=true;st.face='smile';st.eyes='open';render();renderTray(true);setTimeout(()=>celebrate('All better! I love you!'),500)}else{st.face=defFace();st.eyes=defEyes();render();renderTray()}}
+function checkCare(){if(!hurt()&&!st.done){st.done=true;st.face='smile';st.eyes='open';render();renderTray(true);setTimeout(()=>{celebrate('All better! I love you!');finish()},500)}else{st.face=defFace();st.eyes=defEyes();render();renderTray()}}
 setInterval(()=>{if(st.mode!=='care'||!st.snot||st.busy||document.hidden||panel.classList.contains('show'))return;sfx.sneeze();act('sneeze');setFace('o','closed',700);setTimeout(()=>setFace('o','closed',500),480);say('Ah... choo!');burst(toScreen(200,225),['drop'],3,60)},6500);
 function newWant(){const prev=st.want;st.want=pick(TOYS.filter(t=>t!==prev));st.shown=shuffle([st.want,...shuffle(TOYS.filter(t=>t!==st.want)).slice(0,5)])}
 function toyPick(k,b){
@@ -758,11 +759,14 @@ function toyPick(k,b){
  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');sfx.nope();anim('shake');setFace('o','open',700);say('Hmm, the '+st.want.n+'!')}
 }
 
+/* ---------- job done: she celebrates, then heads home on her own ---------- */
+let doneT;
+function finish(ms=3000){clearTimeout(doneT);doneT=setTimeout(function go(){if(st.night)return;if(st.busy||D||panel.classList.contains('show')){doneT=setTimeout(go,800);return}sfx.whoosh();enter('home');setTimeout(()=>say(pick(['All done! Thank you!','That was fun!','Yay! All done!'])),300)},ms)}
 /* ---------- bedtime ---------- */
 function bedCheck(){if(st.mode!=='bed'||st.sleep||!st.blanket||!st.dark)return;if(st.busy){setTimeout(bedCheck,800);return}
  st.busy=true;sfx.yawn();act('yawn');setFace('open','closed');say(pick(['Yawn... night night!','Night night...']));
  setTimeout(()=>{st.busy=false;if(st.mode!=='bed'||!st.dark||!st.blanket)return restoreFace();st.sleep=true;st.face='smile';st.eyes='closed';render();renderTray(true);award(toScreen(200,200),true)},1700)}
-function wakeUp(){st.sleep=false;st.dark=false;st.blanket=false;document.body.classList.remove('dark');render();renderTray(true);act('stretch');sfx.sparkle();setFace('open','happy',1400);say(S.name?`Good morning! ${S.name} is awake!`:'Good morning!')}
+function wakeUp(){st.sleep=false;st.dark=false;st.blanket=false;document.body.classList.remove('dark');render();renderTray(true);act('stretch');sfx.sparkle();setFace('open','happy',1400);say(S.name?`Good morning! ${S.name} is awake!`:'Good morning!');finish(2600)}
 let shhT=0;function shh(){if(Date.now()-shhT<2500)return;shhT=Date.now();say(pick(['Shh... night night.','Shh... sleeping.']));floatUp(toScreen(262,150),'z')}
 function lullaby(){if(st.lull)return;st.lull=true;const asleep=st.sleep;if(!asleep)say('La la la...');
  TWINKLE.forEach((f,i)=>{if(f)mallet(f,asleep?.09:.13,i*.5,1.2);if(f&&i%2===0)setTimeout(()=>{if(st.mode==='bed')floatUp(toScreen(rnd(120,280),160),'note')},i*500)});
@@ -806,9 +810,9 @@ function renderTray(intro){
  if(intro&&!reduced)[...tray.querySelectorAll('.it,.tab')].forEach((el,i)=>el.animate([{transform:'scale(.4) translateY(24px)',opacity:0},{transform:'none',opacity:1}],{duration:460,delay:i*45,easing:'cubic-bezier(.34,1.56,.64,1)',fill:'backwards'}));
 }
 function enter(mode){
- if(st.night&&mode!=='bed')return;clearTimeout(needT);document.body.classList.remove('dark','driving');
+ if(st.night&&mode!=='bed')return;clearTimeout(needT);clearTimeout(doneT);document.body.classList.remove('dark','driving');
  st.dirt=st.dirt.filter(d=>d.t!=='mud'&&!d.bum);st.boos=st.boos.filter(b=>b.fixed);st.snot=0;
- Object.assign(st,{mode,face:'smile',eyes:'open',undressed:false,bath:false,towel:false,bib:false,diaper:'on',hold:null,want:null,plaque:0,foam:[],bubbles:[],ducks:0,dk:[],lid:false,step:0,done:false,busy:false,pj:false,blanket:false,dark:false,sleep:false,buckle:false,drive:false,shades:false,lull:false});
+ Object.assign(st,{mode,face:'smile',eyes:'open',undressed:false,bath:false,towel:false,bib:false,diaper:'on',hold:null,want:null,plaque:0,foam:[],bubbles:[],ducks:0,dk:[],lid:false,step:0,done:false,busy:false,ate:false,pj:false,blanket:false,dark:false,sleep:false,buckle:false,drive:false,shades:false,lull:false});
  document.body.dataset.mode=mode;
  const m=M[mode];m.enter&&m.enter();if(st.want)st.fresh='want';render();renderTray(true);
  tool.innerHTML=m.tool||'';tool.classList.toggle('show',!!m.tool);restTool();act(mode==='home'?'wave':'hop');poke();

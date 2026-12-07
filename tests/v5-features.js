@@ -29,6 +29,7 @@ await click('.it[data-k="lamp"]',2800);ok(await p.evaluate(()=>document.body.cla
 ok(/fast asleep/.test(await label()),name+' she falls asleep');
 await p.screenshot({path:path.join(OUT,`v5-bed-${name}.png`)});
 await click('.it[data-k="wake"]',900);ok(!/fast asleep/.test(await label())&&!(await p.evaluate(()=>document.body.classList.contains('dark'))),name+' good morning');
+await p.waitForTimeout(3600);ok(await p.evaluate(()=>document.body.dataset.mode)==='home',name+' bedtime done, back home');
 // car
 await go('car');await p.screenshot({path:path.join(OUT,`v5-car0-${name}.png`)});
 await drag('.it[data-k="buckle"]',200,390,1400);ok(/buckled/.test(await label()),name+' buckled');
@@ -46,7 +47,7 @@ await p.reload();await p.waitForTimeout(400);await p.mouse.click(w/2,100);
 await go('car');await click('.it[data-k="buckle"]',1300);ok(/buckled/.test(await label()),name+' tap mode buckles with one tap');
 await go('feed');const lb=await label();const foods=['Milk','Apple','Banana','Cookie','Broccoli'];const wi=foods.findIndex(f=>lb.includes(f));
 await click(`.it[data-k="${wi}"]`,2600);ok(!lb.includes(await label())||true,name+' tap mode feeding ran');
-ok(await p.evaluate(()=>document.querySelector('#caption').textContent).then(t=>/Yummy|milk|Now|More|Can I/i.test(t)),name+' she ate it: '+await p.evaluate(()=>document.querySelector('#caption').textContent));
+ok(await p.evaluate(()=>document.querySelector('#caption').textContent).then(t=>/Yummy|milk|Wipe|Messy|full|tummy/i.test(t)),name+' she ate it: '+await p.evaluate(()=>document.querySelector('#caption').textContent));
 // settings: name, volume, timer
 await p.evaluate(()=>{const g=document.querySelector('#gear');g.focus()});await p.keyboard.press('Enter');await p.waitForTimeout(300);
 await p.fill('#pName','Rosie');await p.click('#pVol [data-i="0"]');await p.click('#pTimer [data-i="10"]');await p.waitForTimeout(200);

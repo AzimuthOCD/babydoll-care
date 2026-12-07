@@ -1,7 +1,7 @@
 // Runs every browser test against ../public/index.html and checks what each one reports.
 const {execFileSync}=require('child_process'),path=require('path');
 const tests=[
- ['drag-walkthrough.js',[/iphone diaper tray=again/,/ipadL diaper tray=again/]],
+ ['drag-walkthrough.js',[/iphone feed done, back to home/,/iphone diaper done, back to home/,/iphone care done, back to home/,/ipadL feed done, back to home/,/ipadL diaper done, back to home/,/ipadL care done, back to home/]],
  ['wipes-and-pacifier.js',[/after scrub step=powder/,/paci refused: true/,/big girl flex: true/,/paci back on floor: true/]],
  ['keyboard.js',[/keyboard diaper tray: again/]],
  ['v5-features.js',[/all passed/]],
