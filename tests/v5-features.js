@@ -45,6 +45,9 @@ await click('.slot.got');await p.screenshot({path:path.join(OUT,`v5-stickers-${n
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dollcare2'));s.assist=2;localStorage.setItem('dollcare2',JSON.stringify(s))});
 await p.reload();await p.waitForTimeout(400);await p.mouse.click(w/2,100);
 await go('car');await click('.it[data-k="buckle"]',1300);ok(/buckled/.test(await label()),name+' tap mode buckles with one tap');
+{const [px,py]=await pt(336,556);await p.mouse.click(px,py);let said='';for(let t=0;t<14&&!/big|strong/i.test(said);t++){await p.waitForTimeout(250);said+=' '+await p.textContent('#caption')}
+ok(/No/.test(said)&&/big|strong/i.test(said),name+' tap mode pacifier refused, then muscles:'+said);await p.waitForTimeout(2600);
+ok(await p.evaluate(()=>document.querySelector('#doll').innerHTML.includes('rotate(-18) scale(.8 .62)')),name+' tap mode pacifier back on the floor')}
 await go('feed');const lb=await label();const foods=['Milk','Apple','Banana','Cookie','Broccoli'];const wi=foods.findIndex(f=>lb.includes(f));
 await click(`.it[data-k="${wi}"]`,2600);ok(!lb.includes(await label())||true,name+' tap mode feeding ran');
 ok(await p.evaluate(()=>document.querySelector('#caption').textContent).then(t=>/Yummy|milk|Wipe|Messy|full|tummy/i.test(t)),name+' she ate it: '+await p.evaluate(()=>document.querySelector('#caption').textContent));
@@ -59,7 +62,7 @@ await p.click('#pClose');
 await p.evaluate(()=>{window.__t=Date.now;Date.now=()=>window.__t()+11*60000});await p.waitForTimeout(5600);
 ok(await p.evaluate(()=>document.body.dataset.mode==='bed'&&!!document.body.dataset.night),name+' timer ends in bed');
 ok(!(await p.locator('#home').isVisible()),name+' home button hidden at night');
-ok(/Night night, Rosie/.test(await p.textContent('#caption')),name+' says her name at night');
+ok(/Night night, Rosie/.test(await p.textContent('#caption')),name+' says her name at night: '+await p.textContent('#caption'));
 await p.evaluate(()=>{Date.now=window.__t});
 await ctx.close()}
 await b.close();console.log(log.join('\n'));console.log(errs.length?'ERRORS:\n'+errs.join('\n'):'no errors');console.log(fails?fails+' failed':'all passed');process.exit(fails||errs.length?1:0)})();

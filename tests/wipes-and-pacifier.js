@@ -15,8 +15,8 @@ const scrub=async(sel,x,y,w,n,shot)=>{const [a,c]=await ctr(sel);await p.mouse.m
  for(let k=0;k<n;k++){for(const dx of [-w,w]){const [qx,qy]=await pt(x+dx,y+(k%2?8:-8));await p.mouse.move(qx,qy+50,{steps:6});await p.waitForTimeout(20)}if(shot&&k===1)await p.screenshot({path:shot})}
  await p.mouse.up();await p.waitForTimeout(900);return boxDim};
 // feed until messy
-await go('feed');
-for(let i=0;i<8;i++){const want=await p.evaluate(()=>document.querySelector('#doll').getAttribute('aria-label'));const wi=['Milk','Apple','Banana','Cookie','Broccoli'].findIndex(f=>want.includes(f));if(wi<0){await p.waitForTimeout(800);continue}await drag(`.it[data-k="${wi}"]`,200,256,2600)}
+// she eats one meal per visit, and milk leaves no mess, so visit until a food leaves crumbs on her face
+for(let i=0;i<12;i++){await go('feed');const want=await p.evaluate(()=>document.querySelector('#doll').getAttribute('aria-label'));const wi=['Milk','Apple','Banana','Cookie','Broccoli'].findIndex(f=>want.includes(f));if(wi<1)continue;await drag(`.it[data-k="${wi}"]`,200,256,2200);if(await spots()>0)break}
 const s0=await spots();console.log('tray',await p.evaluate(()=>[...document.querySelectorAll('#items .it')].map(e=>e.dataset.k+':'+e.className).join(' ')));
 await drag('.it[data-k="wipe"]',200,250,900);const s1=await spots();console.log('tray2',await p.evaluate(()=>[...document.querySelectorAll('#items .it')].map(e=>e.dataset.k).join(' ')),await p.evaluate(()=>document.body.dataset.mode));
 const box=await scrub('.it[data-k="wipe"]',200,258,60,1,null);const s2=await spots();

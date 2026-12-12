@@ -205,7 +205,7 @@ body[data-mode=home] #home{display:none}
 </div></div>
 <script>
 {
-const APP_VERSION='5.2';
+const APP_VERSION='5.3';
 const $=s=>document.querySelector(s);
 const svg=$('#doll'),wrap=$('#wrap'),tray=$('#items'),fx=$('#fx'),tool=$('#tool'),stage=$('#stage'),panel=$('#parent'),gear=$('#gear');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -702,6 +702,7 @@ function paciSrc(){return{k:'paci',html:PACIH,zones:[{x:200,y:256,r:92}],lift(){
 let DROP0=null;
 function paciIn(){DROP0=toScreen(300,282);st.busy=true;st.paci='air';st.face='sad';st.eyes='closed';render();sfx.nope();act('shake');RIG.leanT=-9;
  say(pick(['No thank you!','No paci!','Nope! No paci!']));const e=document.createElement('div');e.className='fly';e.innerHTML=PACIH;e.style.cssText+='width:64px;height:64px;margin:-32px 0 0 -32px';e.style.transform=`translate(${DROP0.x}px,${DROP0.y}px)`;fx.append(e);if(!reduced)e.animate([{transform:`translate(${DROP0.x}px,${DROP0.y}px) rotate(0)`},{transform:`translate(${DROP0.x+14}px,${DROP0.y+6}px) rotate(14deg)`}],{duration:160,iterations:4,direction:'alternate'});setTimeout(()=>{e.remove();spit(DROP0)},650)}
+function paciTap(){st.busy=true;st.paci='held';render();const f=fly(PACIH,toScreen(...PACI_AT),toScreen(200,256),550);f.a.onfinish=()=>{f.e.remove();paciIn()}}
 function spit(from){
  const m=from||toScreen(200,262),fl=toScreen(...PACI_AT),e=document.createElement('div');st.paci='air';st.flex=true;st.face='grin';st.eyes='happy';render();sfx.whoosh();act('proud');
  e.className='fly';e.innerHTML=PACIH;e.style.cssText+='width:64px;height:64px;margin:-32px 0 0 -32px';fx.append(e);
@@ -767,7 +768,7 @@ function toyPick(k,b){
 
 /* ---------- job done: she celebrates, then heads home on her own ---------- */
 let doneT;
-function finish(ms=3000){clearTimeout(doneT);doneT=setTimeout(function go(){if(st.night)return;if(st.busy||D||panel.classList.contains('show')){doneT=setTimeout(go,800);return}sfx.whoosh();enter('home');setTimeout(()=>say(pick(['All done! Thank you!','That was fun!','Yay! All done!'])),300)},ms)}
+function finish(ms=3000){clearTimeout(doneT);doneT=setTimeout(function go(){if(st.night)return;if(st.busy||D||panel.classList.contains('show')){doneT=setTimeout(go,800);return}sfx.whoosh();enter('home');setTimeout(()=>{if(st.mode==='home'&&!st.night)say(pick(['All done! Thank you!','That was fun!','Yay! All done!']))},300)},ms)}
 /* ---------- bedtime ---------- */
 function bedCheck(){if(st.mode!=='bed'||st.sleep||!st.blanket||!st.dark)return;if(st.busy){setTimeout(bedCheck,800);return}
  st.busy=true;sfx.yawn();act('yawn');setFace('open','closed');say(pick(['Yawn... night night!','Night night...']));
