@@ -39,7 +39,7 @@ await drag('.it[data-k="juice"]',200,256,1900);
 await p.screenshot({path:path.join(OUT,`v5-car-${name}.png`)});
 // stickers
 const n=await p.evaluate(()=>JSON.parse(localStorage.getItem('dollcare2')).stickers.length);ok(n>=1,name+' stickers earned: '+n);
-await go('stickers');ok(await p.locator('.slot.got').count()===n,name+' chart shows them');
+if(await p.locator('#home').isVisible())await click('#home');await click('#starBtn');ok(await p.locator('.slot.got').count()===n,name+' chart shows them');
 await click('.slot.got');await p.screenshot({path:path.join(OUT,`v5-stickers-${name}.png`)});
 // tap helper mode: food goes in with one tap
 await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('dollcare2'));s.assist=2;localStorage.setItem('dollcare2',JSON.stringify(s))});
