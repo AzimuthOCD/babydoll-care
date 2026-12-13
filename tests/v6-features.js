@@ -63,6 +63,14 @@ ok(/whole day/.test(await cap()),name+' whole day celebration: '+await cap());
 await p.screenshot({path:path.join(SHOTS,`v6-path-${name}.png`)});
 // stickers from the star
 await click('#starBtn',500);ok(await mode()==='stickers',name+' star opens sticker chart');
+// doll friends gallery
+await click('#home',600);await click('#dollsBtn',900);ok(await mode()==='dolls'&&await p.locator('#items .it').count()===12,name+' doll gallery shows 12 friends');
+await p.screenshot({path:path.join(SHOTS,`v6-dolls-${name}.png`)});
+await click('.it[data-k="d4"]',900);{const lb=await ev(()=>document.querySelector('#doll').getAttribute('aria-label'));ok(/Zainab/.test(lb)&&/wheelchair/.test(lb)&&/hijab/.test(lb),name+' picked Zainab: '+lb)}
+ok(/Zainab/.test(await cap()),name+' she says hi: '+await cap());
+ok(await p.evaluate(()=>document.querySelector('#doll').innerHTML.includes('#5b6bd6')),name+' wheelchair drawn');
+await click('.it[data-k="d6"]',900);ok(/cochlear/.test(await ev(()=>document.querySelector('#doll').getAttribute('aria-label'))),name+' picked Nia with a cochlear implant');
+await click('.it[data-k="d0"]',900);
 // room timers: give the toy she wants, leave right away, home must not carry the toy wish
 await go('toys');await p.waitForTimeout(400);
 {const k=await ev(()=>{const l=document.querySelector('#doll').getAttribute('aria-label');const b=[...document.querySelectorAll('#items .it')].find(b=>l.includes(b.getAttribute('aria-label')));return b&&b.dataset.k});
