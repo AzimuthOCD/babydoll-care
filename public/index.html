@@ -50,7 +50,7 @@ body[data-mode=home] #path{display:flex}
 .step.on{filter:none;opacity:1;background:#fff3b8;box-shadow:0 0 0 3px #ffd23f}
 .step:focus-visible,#starBtn:focus-visible{outline:4px solid #1f5fb8;outline-offset:2px}
 #starBtn{all:unset;box-sizing:border-box;display:none;position:absolute;left:12px;bottom:12px;width:66px;height:66px;border-radius:50%;place-items:center;font-size:36px;line-height:1;background:#fff;border:4px solid #fff;box-shadow:0 6px 0 #f0d58a,0 8px 14px #5a2a4a26;z-index:3}
-body[data-mode=home] #starBtn{display:grid}
+body[data-mode=home] #starBtn,#starBtn.show{display:grid}
 #starN{position:absolute;right:-6px;top:-6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:#c2185b;color:#fff;font-size:14px;display:grid;place-items:center}
 .p.pop{pointer-events:none}
 #starN[hidden]{display:none}
@@ -197,7 +197,7 @@ body[data-mode=home] #home{display:none}
 </head>
 <body data-mode="home">
 <main id="app">
- <div id="stage" tabindex="0" aria-label="Baby doll. Press space to play with her."><div id="scene" aria-hidden="true"></div><div id="wrap"><svg id="doll" viewBox="-20 -40 440 620" role="img" aria-label="Baby doll"></svg></div><div id="night" aria-hidden="true"></div><div id="chart"></div><div id="path" role="group" aria-label="Today"></div><button id="dollsBtn" aria-label="Doll friends"><svg viewBox="0 0 64 44" aria-hidden="true"><g stroke="#2b1a2e" stroke-width="2.5"><circle cx="14" cy="26" r="12" fill="#6e452e"/><path d="M3 22 q11 -16 22 0" fill="#211a1d"/><circle cx="50" cy="26" r="12" fill="#f2c09a"/><path d="M39 23 q11 -16 22 0" fill="#d9682f"/><circle cx="32" cy="22" r="13" fill="#ffdcc6"/><path d="M19 19 q13 -18 26 0" fill="#f5cd55"/></g><g fill="#2b1a2e"><circle cx="10" cy="28" r="1.8"/><circle cx="18" cy="28" r="1.8"/><circle cx="46" cy="28" r="1.8"/><circle cx="54" cy="28" r="1.8"/><circle cx="27" cy="24" r="2"/><circle cx="37" cy="24" r="2"/></g><path d="M28 30 q4 4 8 0" stroke="#2b1a2e" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button><button id="starBtn" aria-label="Sticker chart">⭐<span id="starN"></span></button><button id="home" aria-label="Home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 L90 48 H78 V88 H22 V48 H10Z" fill="#ff8fc0" stroke="#d9548f" stroke-width="5" stroke-linejoin="round"/><rect x="40" y="60" width="20" height="28" rx="6" fill="#fff"/></svg></button><button id="gear" aria-label="Grown-up settings (press and hold)">⚙︎</button></div>
+ <div id="stage" tabindex="0" aria-label="Baby doll. Press space to play with her."><div id="scene" aria-hidden="true"></div><div id="wrap"><svg id="doll" viewBox="-20 -40 440 620" role="img" aria-label="Baby doll"></svg></div><div id="night" aria-hidden="true"></div><div id="chart"></div><div id="path" role="group" aria-label="Today"></div><button id="dollsBtn" aria-label="Doll friends"><svg viewBox="0 0 64 44" aria-hidden="true"><g stroke="#2b1a2e" stroke-width="2.5"><circle cx="14" cy="26" r="12" fill="#6e452e"/><path d="M3 22 q11 -16 22 0" fill="#211a1d"/><circle cx="50" cy="26" r="12" fill="#f2c09a"/><path d="M39 23 q11 -16 22 0" fill="#d9682f"/><circle cx="32" cy="22" r="13" fill="#ffdcc6"/><path d="M19 19 q13 -18 26 0" fill="#f5cd55"/></g><g fill="#2b1a2e"><circle cx="10" cy="28" r="1.8"/><circle cx="18" cy="28" r="1.8"/><circle cx="46" cy="28" r="1.8"/><circle cx="54" cy="28" r="1.8"/><circle cx="27" cy="24" r="2"/><circle cx="37" cy="24" r="2"/></g><path d="M28 30 q4 4 8 0" stroke="#2b1a2e" stroke-width="2" fill="none" stroke-linecap="round"/></svg></button><button id="starBtn" aria-label="Sticker chart"><span id="starI">⭐</span><span id="starN"></span></button><button id="home" aria-label="Home"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 L90 48 H78 V88 H22 V48 H10Z" fill="#ff8fc0" stroke="#d9548f" stroke-width="5" stroke-linejoin="round"/><rect x="40" y="60" width="20" height="28" rx="6" fill="#fff"/></svg></button><button id="gear" aria-label="Grown-up settings (press and hold)">⚙︎</button></div>
  <div id="tray"><div id="items" role="group" aria-label="Choices"></div></div>
 </main>
 <div id="caption" class="sr" aria-live="polite"></div>
@@ -226,7 +226,7 @@ body[data-mode=home] #home{display:none}
 </div></div>
 <script>
 {
-const APP_VERSION='6.4';
+const APP_VERSION='6.5';
 const $=s=>document.querySelector(s);
 const svg=$('#doll'),wrap=$('#wrap'),tray=$('#items'),fx=$('#fx'),tool=$('#tool'),stage=$('#stage'),panel=$('#parent'),gear=$('#gear');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -961,7 +961,7 @@ const routineNext=()=>{const D0=dayState();const r=ROUTINE.find(x=>!D0.done.incl
 function markDone(m){const D0=dayState();S.last[m]=Date.now();if(ROUTINE.some(x=>x[0]===m)&&!D0.done.includes(m)){D0.done.push(m);st.newStep=m}save()}
 function renderPath(){const D0=dayState(),el=$('#path');el.setAttribute('aria-label',`Today: ${D0.done.length} of ${ROUTINE.length} done`);
  el.innerHTML=ROUTINE.map(([m,ic,l])=>`<button class="step${D0.done.includes(m)?' on':''}" data-m="${m}" aria-label="${l}${D0.done.includes(m)?', done':''}">${ic}</button>`).join('');
- $('#starN').textContent=S.stickers.length||'';$('#starN').hidden=!S.stickers.length;
+ $('#starN').textContent=S.stickers.length||'';$('#starN').hidden=!S.stickers.length;$('#starI').textContent=S.stickers[S.stickers.length-1]||'⭐';$('#starBtn').setAttribute('aria-label',`Sticker chart, ${S.stickers.length} sticker${S.stickers.length===1?'':'s'}`);
  const nw=st.newStep;st.newStep=null;if(nw){const b=el.querySelector(`[data-m="${nw}"]`);if(b){later(()=>{sfx.sparkle();if(!reduced)b.animate([{transform:'scale(1)'},{transform:'scale(1.6) rotate(-15deg)'},{transform:'scale(1)'}],{duration:700,easing:'cubic-bezier(.34,1.56,.64,1)'});burst(center(b),['star','spark'],8,70)},700)}}
  if(D0.done.length===ROUTINE.length&&!D0.all){D0.all=true;save();later(()=>{celebrate(S.name?`We did our whole day! Yay ${S.name}!`:'We did our whole day! Yay!');burst(center(el),['star','heart'],14,140)},1600)}}
 function dollThumb(i){const d=DOLLS[i],keep={skin:S.skin,hair:S.hair,eye:S.eye,style:S.style,x:S.x},ks={face:st.face,eyes:st.eyes,lx:st.lx,ly:st.ly,shades:st.shades,mode:st.mode};
@@ -992,7 +992,7 @@ function askNeed(){if(st.mode!=='home'||st.busy||st.want||panel.classList.contai
 /* ---------- stickers: every finished job earns one ---------- */
 let awardT=0;
 function award(at,quiet){if(Date.now()-awardT<4000)return;awardT=Date.now();const s=pick(STK);S.stickers.push(s);if(S.stickers.length>400)S.stickers=S.stickers.slice(-400);save();
- setTimeout(()=>{const g=gear.getBoundingClientRect(),to={x:g.left-30,y:g.top+50},f=fly(s,at,to,1000);if(!quiet)setTimeout(sfx.sparkle,450);f.a.onfinish=()=>{burst(to,['spark','star'],quiet?2:6,60);f.e.animate([{opacity:1},{opacity:0}],{duration:400,fill:'forwards'}).onfinish=()=>f.e.remove()}},quiet?200:800)}
+ setTimeout(()=>{const sb=$('#starBtn');sb.classList.add('show');clearTimeout(award.t);award.t=setTimeout(()=>sb.classList.remove('show'),3200);const g=sb.getBoundingClientRect(),to={x:g.left+g.width/2,y:g.top+g.height/2},f=fly(s,at,to,1000);if(!quiet)setTimeout(sfx.sparkle,450);f.a.onfinish=()=>{f.e.remove();$('#starI').textContent=s;$('#starN').textContent=S.stickers.length;$('#starN').hidden=false;burst(to,['spark','star'],quiet?2:6,60);if(!reduced)sb.animate([{transform:'scale(1)'},{transform:'scale(1.35) rotate(-12deg)'},{transform:'scale(1)'}],{duration:600,easing:'cubic-bezier(.34,1.56,.64,1)'})}},quiet?200:800)}
 const chart=$('#chart');
 function renderChart(){const n=S.stickers.length,pages=Math.max(1,Math.ceil(n/20)),pg=st.spage=Math.max(0,Math.min(st.spage,pages-1)),list=S.stickers.slice(pg*20,pg*20+20);
  chart.innerHTML=`<div class="grid" role="group" aria-label="Sticker chart, ${n} sticker${n===1?'':'s'}">${Array.from({length:20},(_,i)=>list[i]?`<button class="slot got" aria-label="Sticker ${pg*20+i+1}">${list[i]}</button>`:'<span class="slot" aria-hidden="true"></span>').join('')}</div>`+(pages>1?`<div class="pages"><button class="pill" data-p="-1" aria-label="Previous page"${pg?'':' disabled'}>◀</button><span>Page ${pg+1} of ${pages}</span><button class="pill" data-p="1" aria-label="Next page"${pg<pages-1?'':' disabled'}>▶</button></div>`:'');
