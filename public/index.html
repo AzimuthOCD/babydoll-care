@@ -226,7 +226,7 @@ body[data-mode=home] #home{display:none}
 </div></div>
 <script>
 {
-const APP_VERSION='6.3';
+const APP_VERSION='6.4';
 const $=s=>document.querySelector(s);
 const svg=$('#doll'),wrap=$('#wrap'),tray=$('#items'),fx=$('#fx'),tool=$('#tool'),stage=$('#stage'),panel=$('#parent'),gear=$('#gear');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -384,15 +384,19 @@ const LEGS=[[172,440,164,526],[228,440,236,526]];
 const along=(a,t)=>[a[0]+(a[2]-a[0])*t,a[1]+(a[3]-a[1])*t];
 const ln=(x1,y1,x2,y2,c,w,o=1)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="--w:${w}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
 const limb=(x1,y1,x2,y2,c,w)=>ln(x1,y1,x2,y2,c,w)+ln(x1+w*.24,y1+4,x2+w*.24,y2-2,shade(c,-.14),w*.34,.55)+ln(x1-w*.18,y1+3,x2-w*.18,y2-3,shade(c,.3),w*.26,.6);
-const seg=(a,t,w,c)=>{const p=along(a,t);return limb(a[0],a[1],p[0],p[1],c,w)};
+/* SPLIT draws only the upper arm ('u') or the forearm ('f') part of a sleeve, so long sleeves bend with the elbow */
+let SPLIT=null;const ELB=.5;
+const seg=(a,t,w,c)=>{if(SPLIT==='f'){if(t<=ELB)return'';const e=along(a,ELB),p=along(a,t);return limb(e[0],e[1],p[0],p[1],c,w)}const p=along(a,SPLIT==='u'?Math.min(t,ELB):t);return limb(a[0],a[1],p[0],p[1],c,w)};
 const star=(x,y,r,c)=>{let d='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,R=i%2?r*.45:r;d+=(i?'L':'M')+(x+R*Math.cos(a)).toFixed(1)+' '+(y+R*Math.sin(a)).toFixed(1)}return`<path d="${d}Z" fill="${c}" stroke-linejoin="round"/>`};
 const dots=(pts,r,c,o=1)=>pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}" opacity="${o}"/>`).join('');
+/* soft fabric folds: a shadow crease with a light edge beside it */
+const folds=(L,c)=>L.map(([x1,y1,x2,y2])=>{const mx=(x1+x2)/2+(x2-x1)*.15,my=(y1+y2)/2;return`<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" stroke="${shade(c,-.2)}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".45" style="--w:0"/><path d="M${x1-6} ${y1+6} Q${mx-7} ${my} ${x2-8} ${y2-4}" stroke="${shade(c,.4)}" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".5" style="--w:0"/>`}).join('');
 const sheen=(d)=>`<path d="${d}" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".35"/>`;
 const OUTFITS=[
- {n:'Pink dress',c:'#ff7eaa',body:()=>`<path d="M148 288 L252 288 Q266 296 262 330 L306 470 Q200 502 94 470 L138 330 Q134 296 148 288Z" fill="${F('#ff7eaa')}"/><path d="M96 468 Q120 484 146 476 Q172 490 200 480 Q228 490 254 476 Q280 484 304 468" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/><path d="M137 332 Q200 346 263 332 L265 346 Q200 360 135 346Z" fill="#fff"/><path d="M200 340 l-16 -10 q-4 10 0 20z M200 340 l16 -10 q4 10 0 20z" fill="#ff5c93"/><circle cx="200" cy="340" r="5" fill="#ff5c93"/>${dots([[168,392],[232,392],[200,424],[146,448],[254,448],[200,460],[124,462],[276,462]],7,'#fff',.9)}<path d="M168 288 Q184 314 200 292 Q216 314 232 288Z" fill="#fff"/>${sheen('M156 300 Q150 330 146 360')}`,sleeves:A=>{const l=along(A.l,.12),r=along(A.r,.12);return[l,r].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="28" fill="${F('#ff7eaa')}"/><path d="M${p[0]-14} ${p[1]-12} q8 -8 18 -6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".45"/>`).join('')}},
+ {n:'Pink dress',c:'#ff7eaa',body:()=>`<path d="M148 288 L252 288 Q266 296 262 330 L264 352 Q200 364 136 352 L138 330 Q134 296 148 288Z" fill="${F('#ff7eaa')}"/><g class="sk" data-py="342"><path d="M138 336 Q200 350 262 336 L306 470 Q200 502 94 470Z" fill="${F('#ff7eaa')}"/>${folds([[168,354,146,478],[200,358,200,490],[232,354,254,478]],'#ff7eaa')}<path d="M96 468 Q120 484 146 476 Q172 490 200 480 Q228 490 254 476 Q280 484 304 468" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" opacity=".9"/>${dots([[168,392],[232,392],[200,424],[146,448],[254,448],[200,460],[124,462],[276,462]],7,'#fff',.9)}</g><path d="M137 332 Q200 346 263 332 L265 346 Q200 360 135 346Z" fill="#fff"/><path d="M200 340 l-16 -10 q-4 10 0 20z M200 340 l16 -10 q4 10 0 20z" fill="#ff5c93"/><circle cx="200" cy="340" r="5" fill="#ff5c93"/><path d="M168 288 Q184 314 200 292 Q216 314 232 288Z" fill="#fff"/>${sheen('M156 300 Q150 330 146 340')}`,sleeves:A=>{if(SPLIT==='f')return'';const l=along(A.l,.12),r=along(A.r,.12);return[l,r].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="28" fill="${F('#ff7eaa')}"/><path d="M${p[0]-14} ${p[1]-12} q8 -8 18 -6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".45"/>`).join('')}},
  {n:'Overalls',c:'#4f86e0',body:()=>`<path d="${TORSO}" fill="${F('#ffd54a')}"/>${[316,346,376].map(y=>`<path d="M140 ${y} H260" stroke="#ff9f3c" stroke-width="6" opacity=".55"/>`).join('')}<rect x="158" y="328" width="84" height="76" rx="12" fill="${F('#4f86e0')}"/>${ln(166,336,158,290,'#4f86e0',13)+ln(234,336,242,290,'#4f86e0',13)}<path d="M130 396 L270 396 L274 472 Q240 480 210 474 L200 452 L190 474 Q160 480 126 472Z" fill="${F('#4f86e0')}"/><path d="M134 402 H266" stroke="#fff" stroke-width="3" stroke-dasharray="6 6" opacity=".55"/><rect x="184" y="352" width="32" height="26" rx="8" fill="#3d6fc2"/>${dots([[166,340],[234,340]],7,'#ffd54a')}`,sleeves:A=>seg(A.l,.36,48,'#ffd54a')+seg(A.r,.36,48,'#ffd54a')},
  {n:'Star pyjamas',c:'#b79cff',body:()=>`<path d="${TORSO}" fill="${F('#b79cff')}"/>${dots([[200,318],[200,350],[200,382],[200,414]],5,'#fff')}${star(166,350,11,'#ffe066')+star(236,400,10,'#ffe066')+star(160,425,8,'#fff')+star(240,326,7,'#fff')}${sheen('M150 300 Q146 340 146 380')}`,sleeves:A=>seg(A.l,.84,47,'#b79cff')+seg(A.r,.84,47,'#b79cff'),legs:()=>LEGS.map(l=>limb(l[0],l[1],l[2],l[3]-8,'#b79cff',54)).join('')+star(166,488,9,'#ffe066')+star(236,470,9,'#fff')},
- {n:'Tutu',c:'#35c3b9',body:()=>`<path d="${TORSO}" fill="${F('#35c3b9')}"/>${[0,1,2].map(i=>`<ellipse cx="200" cy="${438+i*9}" rx="${108-i*8}" ry="${26-i*3}" fill="${['#ffd0e3','#ff9cc4','#ffb8d6'][i]}" opacity=".95"/>`).join('')}<path d="M100 440 Q200 470 300 440" stroke="#fff" stroke-width="4" fill="none" opacity=".6"/>${star(200,330,13,'#fff')}${sheen('M152 300 Q148 330 148 360')}`,sleeves:A=>seg(A.l,.16,46,'#35c3b9')+seg(A.r,.16,46,'#35c3b9')},
+ {n:'Tutu',c:'#35c3b9',body:()=>`<path d="${TORSO}" fill="${F('#35c3b9')}"/><g class="sk" data-py="430">${[0,1,2].map(i=>`<ellipse cx="200" cy="${438+i*9}" rx="${108-i*8}" ry="${26-i*3}" fill="${['#ffd0e3','#ff9cc4','#ffb8d6'][i]}" opacity=".95"/>`).join('')}${folds([[150,432,140,462],[200,436,200,470],[250,432,260,462]],'#ff9cc4')}<path d="M100 440 Q200 470 300 440" stroke="#fff" stroke-width="4" fill="none" opacity=".6"/></g>${star(200,330,13,'#fff')}${sheen('M152 300 Q148 330 148 360')}`,sleeves:A=>seg(A.l,.16,46,'#35c3b9')+seg(A.r,.16,46,'#35c3b9')},
  {n:'Raincoat',c:'#ffcd1f',body:()=>`<path d="M146 286 L254 286 Q268 294 266 320 L282 478 Q200 492 118 478 L134 320 Q132 294 146 286Z" fill="${F('#ffcd1f')}"/><path d="M200 290 L200 482" stroke="#e0a800" stroke-width="4"/>${[330,370,410].map(y=>`<rect x="186" y="${y}" width="28" height="9" rx="4" fill="#8a5a2f"/>`).join('')}<path d="M146 420 h34 v26 h-34z M220 420 h34 v26 h-34z" fill="#f0b800"/>${sheen('M150 300 Q144 360 140 420')}`,sleeves:A=>seg(A.l,.86,49,'#ffcd1f')+seg(A.r,.86,49,'#ffcd1f')},
  {n:'Strawberry onesie',c:'#ff4f5f',body:()=>`<path d="${TORSO}" fill="${F('#ff4f5f')}"/>${[[170,330],[228,340],[200,372],[160,400],[240,404],[186,436],[220,440]].map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="4" ry="6" fill="#ffe27a"/>`).join('')}<path d="M152 288 L170 314 L184 290 L200 318 L216 290 L230 314 L248 288Z" fill="${F('#46b85a')}"/>${sheen('M152 310 Q148 340 148 370')}`,sleeves:A=>seg(A.l,.3,48,'#ff4f5f')+seg(A.r,.3,48,'#ff4f5f'),legs:()=>LEGS.map(l=>seg(l,.4,54,'#ff4f5f')).join('')}
 ];
@@ -432,7 +436,11 @@ function bodySVG(o){
  const OFF=[-900,-900,-900,-900],ax=o.arms||{};
  if(o.noArms)return s;
  if(o.flex){s+=[['L',-1],['R',1]].map(([k,sd])=>{const ex=200+sd*104,fx=200+sd*110,up=[200+sd*50,308,ex,300],fo=[ex,300,fx,242],AA=k==='L'?{l:up,r:OFF}:{l:OFF,r:up};return`<g class="ra${k}">${INK(limb(...up,sk,40)+`<ellipse cx="${200+sd*80}" cy="291" rx="20" ry="17" fill="url(#skinR)"/>`+limb(...fo,sk,37)+(o.undressed?'':of.sleeves(AA))+`<circle cx="${fx}" cy="242" r="24" fill="url(#skinR)"/>`)}${ax[k]||''}</g>`}).join('');return s}
- s+=[['L',A.l,{l:A.l,r:OFF}],['R',A.r,{l:OFF,r:A.r}]].map(([k,a,AA])=>`<g class="ra${k}">${INK(limb(...a,sk,40)+(o.undressed?'':of.sleeves(AA))+`<circle cx="${a[2]}" cy="${a[3]}" r="23" fill="url(#skinR)"/><circle cx="${a[2]+(k==='L'?14:-14)}" cy="${a[3]-11}" r="9" fill="url(#skinR)"/>`)}${armAids(k,a)}${ax[k]||''}</g>`).join('');
+ s+=[['L',A.l,{l:A.l,r:OFF}],['R',A.r,{l:OFF,r:A.r}]].map(([k,a,AA])=>{const e=along(a,ELB),ex=e[0].toFixed(1),ey=e[1].toFixed(1);
+  const U=limb(a[0],a[1],e[0],e[1],sk,40),Fo=limb(e[0],e[1],a[2],a[3],sk,38)+`<circle cx="${a[2]}" cy="${a[3]}" r="23" fill="url(#skinR)"/><circle cx="${a[2]+(k==='L'?14:-14)}" cy="${a[3]-11}" r="9" fill="url(#skinR)"/>`;
+  SPLIT='u';const sU=o.undressed?'':of.sleeves(AA);SPLIT='f';const sF=o.undressed?'':of.sleeves(AA);SPLIT=null;
+  const fe=`<g class="fe${k}" data-ex="${ex}" data-ey="${ey}">`;
+  return`<g class="ra${k}"><g class="inkb">${U}</g>${fe}<g class="inkb">${Fo}</g></g>${U}${sU?INK(sU):''}${fe}${Fo}${sF?INK(sF):''}${armAids(k,a)}</g>${ax[k]||''}</g>`}).join('');
  return s;
 }
 const X=()=>S.x||{};
@@ -561,8 +569,8 @@ function render(){
  const html=doc(()=>{
   const Z={h:'',L:'',R:'',b:''};
   st.dirt.forEach((d,i)=>{Z[zone(d.x,d.y)]+=dirtSVG(d,i)});
-  st.boos.forEach(b=>{Z[zone(b.x,b.y)]+=b.fixed?`<g class="fb ${b.just?'stick':''}">${BANDAID(b.x,b.y,b.r)}</g>`:BOO(b.x,b.y);b.just=false});
-  let s='';
+  RIG.nb={};st.boos.forEach(b=>{Z[zone(b.x,b.y)]+=b.fixed?`<g class="fb ${b.just?'stick':''}">${BANDAID(b.x,b.y,b.r)}</g>`:BOO(b.x,b.y);b.just=false});
+  RIG.nb={L:!!Z.L,R:!!Z.R};let s='';
   if(st.bath)s+='<ellipse cx="200" cy="402" rx="172" ry="26" fill="#a9dcf7"/>';
   else s+='<ellipse class="rs" cx="200" cy="560" rx="160" ry="20" fill="url(#floorS)"/>';
   if(st.mode==='bed')s+=bedBack();if(st.mode==='car')s+=seatSVG()+wheelSVG();
@@ -599,22 +607,22 @@ function render(){
    with short one-shot moves (jump, bop, twirl, wave...). Each move is a function of
    progress p (0..1) that adds to the pose, so moves can overlap and always ease home. */
 const RIG={acts:[],els:null,lean:0,leanT:0};
-function rigEls(){const q=c=>svg.querySelector(c);RIG.els={b:q('.rb'),hb:q('.rhb'),h:q('.rh'),L:q('.raL'),R:q('.raR'),sh:q('.rs'),eyes:[...svg.querySelectorAll('.eye')],pups:[...svg.querySelectorAll('.pup')]}}
+function rigEls(){const q=c=>svg.querySelector(c),qa=c=>[...svg.querySelectorAll(c)];RIG.els={FL:qa('.feL'),FR:qa('.feR'),sk:qa('.sk'),b:q('.rb'),hb:q('.rhb'),h:q('.rh'),L:q('.raL'),R:q('.raR'),sh:q('.rs'),eyes:[...svg.querySelectorAll('.eye')],pups:[...svg.querySelectorAll('.pup')]}}
 const cl=v=>v<0?0:v>1?1:v,bump=(p,a,b)=>Math.sin(Math.PI*cl((p-a)/(b-a))),ss=(p,a,b)=>{const t=cl((p-a)/(b-a));return t*t*(3-2*t)};
 const ACT={
  jump:{d:820,f(p,P){const c=bump(p,0,.2),a=bump(p,.16,.62),l=bump(p,.58,.8),s=bump(p,.78,1);P.sy+=-.08*c+.06*a-.1*l+.025*s;P.sx+=.06*c-.035*a+.08*l-.02*s;P.y-=48*a;P.aL+=-8*c+115*a+20*l;P.aR+=-8*c+115*a+20*l;P.h+=5*Math.sin(p*Math.PI*2)*a;P.hy-=4*a}},
  bop:{d:440,f(p,P){const c=bump(p,0,.28),a=bump(p,.22,.72),l=bump(p,.68,1);P.sy+=-.05*c+.03*a-.035*l;P.sx+=.04*c-.02*a+.03*l;P.y-=16*a;P.aL+=28*a;P.aR+=28*a}},
  pop:{d:560,f(p,P){const k=Math.sin(p*Math.PI*2.5)*(1-p);P.sx+=.05*k;P.sy+=.05*k;P.hy-=4*bump(p,0,.5)}},
  shake:{d:700,f(p,P){const e=1-p;P.h+=10*Math.sin(p*Math.PI*6)*e;P.r+=2.5*Math.sin(p*Math.PI*4)*e;P.aL-=6*e;P.aR-=6*e}},
- twirl:{d:820,f(p,P){const a=bump(p,.05,.95);P.fx=Math.cos(p*Math.PI*2);P.y-=22*a;P.aL+=55*a;P.aR+=55*a;P.sy+=.03*a}},
- wave:{d:1600,f(p,P){const up=ss(p,0,.18)*(1-ss(p,.82,1));P.aR+=up*(120+18*Math.sin(p*Math.PI*9));P.h-=5*up;P.r+=1*up}},
+ twirl:{d:820,f(p,P){const a=bump(p,.05,.95);P.fl+=a;P.fx=Math.cos(p*Math.PI*2);P.y-=22*a;P.aL+=55*a;P.aR+=55*a;P.sy+=.03*a}},
+ wave:{d:1600,f(p,P){const up=ss(p,0,.18)*(1-ss(p,.82,1));P.aR+=up*(104+8*Math.sin(p*Math.PI*9));P.eR+=up*(18+26*Math.sin(p*Math.PI*9));P.h-=5*up;P.r+=1*up}},
  giggle:{d:950,f(p,P){const e=1-p;P.h+=7*Math.sin(p*Math.PI*7)*e;P.sy+=.025*Math.sin(p*Math.PI*10)*e;P.aL+=22*bump(p,0,1);P.aR+=22*bump(p,0,1);P.y-=6*Math.abs(Math.sin(p*Math.PI*4))*e}},
  nod:{d:620,f(p,P){P.hy+=7*Math.abs(Math.sin(p*Math.PI*2));P.h+=2*Math.sin(p*Math.PI*2)}},
  sneeze:{d:950,f(p,P){const w=ss(p,0,.5)*(1-ss(p,.5,.6)),k=bump(p,.52,.78);P.hy+=-8*w+10*k;P.r+=-2.5*w+3.5*k;P.sy+=.03*w-.06*k;P.aL+=10*w;P.aR+=10*w}},
- dance:{d:520,f(p,P,o){const a=bump(p,0,1),d=o.dir||1;P.h+=9*d*a;P.r+=2.5*d*a;P.y-=12*a;P.aL+=(d>0?50:10)*a;P.aR+=(d<0?50:10)*a;P.sy-=.03*bump(p,.75,1)}},
+ dance:{d:520,f(p,P,o){const a=bump(p,0,1),d=o.dir||1;P.sw-=4*d*a;P.h+=9*d*a;P.r+=2.5*d*a;P.y-=12*a;P.aL+=(d>0?50:10)*a;P.aR+=(d<0?50:10)*a;P.sy-=.03*bump(p,.75,1)}},
  proud:{d:2400,f(p,P){const u=ss(p,0,.12)*(1-ss(p,.88,1));P.sy+=.075*u;P.sx-=.025*u;P.y-=8*u;P.h+=4*Math.sin(p*Math.PI*4)*u;const pump=Math.sin(p*Math.PI*7)*u;P.aL+=9*pump;P.aR+=9*pump}},
  kick:{d:620,f(p,P,o){const a=bump(p,0,1);P.y-=12*a;P.r+=5*(o.dir||1)*Math.sin(p*Math.PI*2);P.sy-=.03*a}},
- clap:{d:1450,f(p,P){const u=ss(p,0,.08)*(1-ss(p,.9,1)),k=.72+.28*Math.sin(p*Math.PI*8);P.aL-=62*u*k;P.aR-=62*u*k;P.y-=3*Math.abs(Math.sin(p*Math.PI*4))*u}},
+ clap:{d:1450,f(p,P){const u=ss(p,0,.08)*(1-ss(p,.9,1)),k=.72+.28*Math.sin(p*Math.PI*8);P.aL-=56*u*k;P.aR-=56*u*k;P.eL-=14*u*k;P.eR-=14*u*k;P.y-=3*Math.abs(Math.sin(p*Math.PI*4))*u}},
  yawn:{d:1500,f(p,P){const u=bump(p,0,1);P.hy-=7*u;P.h-=4*u;P.aL+=45*u;P.aR+=45*u;P.sy+=.02*u}},
  stretch:{d:1700,f(p,P){const u=bump(p,0,1);P.aL+=150*u;P.aR+=150*u;P.sy+=.06*u;P.sx-=.02*u;P.y-=8*u;P.hy-=5*u}},
  hop:{d:560,f(p,P){const c=bump(p,0,.25),a=bump(p,.2,.7),l=bump(p,.65,1);P.sy+=-.06*c+.04*a-.05*l;P.sx+=.05*c-.02*a+.04*l;P.y-=26*a;P.aL+=40*a;P.aR+=40*a}}
@@ -629,7 +637,7 @@ function SA(el,k,v){if(!el)return;const c=el.__a||(el.__a={});if(c[k]!==v){c[k]=
 function frame(now){
  requestAnimationFrame(frame);const E=RIG.els;if(!E||!E.b)return;const t=now/1000;
  if((D||!RIG.acts.length)&&now-(RIG.last||0)<30)return;RIG.last=now;
- const P={y:0,sx:1,sy:1,r:0,fx:1,h:0,hy:0,aL:0,aR:0,bl:0};
+ const P={y:0,sx:1,sy:1,r:0,fx:1,h:0,hy:0,aL:0,aR:0,bl:0,eL:0,eR:0,sw:0,fl:0};
  if(!reduced){const bs=st.sleep?.8:1.7,ba=st.sleep?2.2:1;P.sy+=.011*ba*Math.sin(t*bs);P.sx-=.005*ba*Math.sin(t*bs);if(st.drive){P.y+=1.8*Math.sin(t*11)+1.2*Math.sin(t*7.3);P.r+=.6*Math.sin(t*5)}P.r+=.6*Math.sin(t*.55);P.h+=2.4*Math.sin(t*.8+.6);P.aL+=3.5*Math.sin(t*1.15);P.aR+=3.5*Math.sin(t*1.15+1.4);if(st.bath)P.y+=3*Math.sin(t*1.5)}
  if(hurt()){P.h+=5;P.hy+=4;P.aL-=6;P.aR-=6}
  RIG.lean+=(RIG.leanT-RIG.lean)*.12;RIG.leanT*=.94;P.h+=RIG.lean+st.lx*.7;RIG.reach=(RIG.reach||0)+((RIG.reachT||0)-(RIG.reach||0))*.12;P.r+=RIG.reach;P.h+=RIG.reach*.9;P.hy+=Math.abs(RIG.reach)*.6;
@@ -640,6 +648,12 @@ function frame(now){
   P.h=spr('h',P.h,.24,.74,steps);P.hy=spr('hy',P.hy,.28,.7,steps);P.r=spr('r',P.r,.3,.72,steps);P.aL=spr('aL',P.aL,.42,.62,steps);P.aR=spr('aR',P.aR,.42,.62,steps)}
  const hairA=reduced?0:spr('hair',P.h+P.r,.09,.84,steps)-(P.h+P.r),hairY=reduced?0:spr('hairY',P.y+P.hy,.12,.8,steps)-(P.y+P.hy);
  P.hairR=Math.max(-12,Math.min(12,hairA*1.4));P.hairY=Math.max(-10,Math.min(14,hairY*.4));
+ /* elbows: forearms lift with a raised arm and lag behind fast moves; skirts swing from the waist and flare on the way down */
+ const lagL=reduced?0:spr('aLs',P.aL,.1,.8,steps)-P.aL,lagR=reduced?0:spr('aRs',P.aR,.1,.8,steps)-P.aR,nb=RIG.nb||{};
+ const bend=(ang,lag,e,k)=>st.hold||nb[k]?0:Math.max(-55,Math.min(70,.3*Math.max(0,ang)+.9*lag+e));
+ P.feL=bend(P.aL,lagL,P.eL,'L');P.feR=bend(P.aR,lagR,P.eR,'R');
+ const skl=reduced?0:spr('skr',P.r+P.h*.25,.07,.86,steps)-(P.r+P.h*.25),sky=reduced?0:spr('sky',P.y,.1,.82,steps)-P.y;
+ P.skew=Math.max(-10,Math.min(10,skl*1.8+(reduced?0:1.1*Math.sin(t*1.3))+P.sw));P.ssy=Math.max(.9,Math.min(1.08,1+sky*.003));P.ssx=Math.max(.94,Math.min(1.16,1-sky*.003+P.fl*.12));
  if(now>blinkAt){blinkT=now;blinkAt=now+rnd(2200,5200);blink2=Math.random()<.22}
  if(blinkT){const p=(now-blinkT)/180;if(p<1)P.bl=Math.sin(p*Math.PI);else if(blink2&&p>1.5){blinkT=now;blink2=false}else if(!blink2)blinkT=0}
  if(st.hold){P.aL=0;P.aR=0}
@@ -648,6 +662,8 @@ function frame(now){
  SA(E.b,'transform',`translate(0 ${q(P.y)}) translate(200 ${f}) rotate(${a(P.r)}) scale(${n(P.sx*P.fx)} ${n(P.sy)}) translate(-200 -${f})`);
  const ht=`translate(0 ${q(P.hy)}) rotate(${a(P.h)} 200 290)`;SA(E.hb,'transform',ht+` translate(0 ${q(P.hairY)}) rotate(${a(P.hairR)} 200 120)`);SA(E.h,'transform',ht);
  SA(E.L,'transform',`rotate(${a(P.aL)} 150 308)`);SA(E.R,'transform',`rotate(${a(-P.aR)} 250 308)`);
+ E.FL.forEach(g=>SA(g,'transform',`rotate(${a(P.feL)} ${g.dataset.ex} ${g.dataset.ey})`));E.FR.forEach(g=>SA(g,'transform',`rotate(${a(-P.feR)} ${g.dataset.ex} ${g.dataset.ey})`));
+ E.sk.forEach(g=>{const py=g.dataset.py;SA(g,'transform',`translate(200 ${py}) skewX(${a(P.skew)}) scale(${n(P.ssx)} ${n(P.ssy)}) translate(-200 -${py})`)});
  if(E.sh){const k=Math.max(.55,1+P.y/150);SA(E.sh,'transform',`translate(200 560) scale(${n(k*Math.abs(P.fx)*.3+k*.7)} ${n(k)}) translate(-200 -560)`);SA(E.sh,'opacity',n(.4+.6*k))}
  st.lx+=((st.tx||0)-st.lx)*.45;st.ly+=((st.ty||0)-st.ly)*.45;const pt=`translate(${q(st.lx)} ${q(st.ly)})`;E.pups.forEach(g=>SA(g,'transform',pt));
  E.eyes.forEach(e=>{const x=e.dataset.x;SA(e,'transform',P.bl?`translate(${x} 202) scale(1 ${n(1-.94*P.bl)}) translate(-${x} -202)`:'')});
@@ -1006,7 +1022,8 @@ function renderTray(intro){
 function enter(mode){
  if(st.night&&mode!=='bed')return;EPOCH++;hush();clearTimeout(needT);clearTimeout(doneT);document.body.classList.remove('dark','driving');
  st.dirt=st.dirt.filter(d=>d.t!=='mud'&&!d.bum);st.boos=st.boos.filter(b=>b.fixed);st.snot=0;
- Object.assign(st,{mode,face:'smile',eyes:'open',undressed:false,bath:false,towel:false,bib:false,diaper:'on',hold:null,want:null,plaque:0,foam:[],bubbles:[],ducks:0,dk:[],lid:false,step:0,done:false,busy:false,ate:false,peek:false,copy:null,score:0,song:[],pj:false,blanket:false,dark:false,sleep:false,buckle:false,drive:false,shades:false,lull:false});
+ Object.assign(st,{mode,face:'smile',eyes:'open',undressed:false,bath:false,towel:false,bib:false,diaper:'on',hold:null,want:null,plaque:0,foam:[],bubbles:[],ducks:0,dk:[],lid:false,step:0,done:false,busy:false,ate:false,peek:false,copy:null,score:0,song:[],flex:false,pj:false,blanket:false,dark:false,sleep:false,buckle:false,drive:false,shades:false,lull:false});
+ if(st.paci==='air'||st.paci==='held')st.paci='floor';
  document.body.dataset.mode=mode;
  const m=M[mode];m.enter&&m.enter();if(st.want)st.fresh='want';render();renderTray(true);
  tool.innerHTML=m.tool||'';tool.classList.toggle('show',!!m.tool);restTool();act(mode==='home'?'wave':'hop');poke();

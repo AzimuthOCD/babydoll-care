@@ -76,6 +76,11 @@ await go('toys');await p.waitForTimeout(400);
 {const k=await ev(()=>{const l=document.querySelector('#doll').getAttribute('aria-label');const b=[...document.querySelectorAll('#items .it')].find(b=>l.includes(b.getAttribute('aria-label')));return b&&b.dataset.k});
  if(k){const [a,c]=[await p.locator(`.it[data-k="${k}"]`).boundingBox()].map(r=>[r.x+r.width/2,r.y+r.height/2])[0];const [tx,ty]=await pt(200,330);await p.mouse.move(a,c);await p.mouse.down();for(let i=1;i<=10;i++){await p.mouse.move(a+(tx-a)*i/10,c+(ty-c)*i/10);await p.waitForTimeout(16)}await p.mouse.up();await p.waitForTimeout(300)}
  await click('#home',3300);ok(!/Now the|wants (the )?(ball|teddy|blocks|bunny|car|duck)/i.test((await cap())+(await ev(()=>document.querySelector('#doll').getAttribute('aria-label')))),name+' no leftover toy wish: '+await cap())}
+// leaving a room mid-flex must not leave her arms up
+await ev(()=>{enter('home');clearTimeout(needT);spit()});await p.waitForTimeout(300);await click('.it[data-k="feed"]',400);
+ok(!(await ev(()=>st.flex))&&!(await p.evaluate(()=>!!document.querySelector('#doll .raL ellipse[cx="120"]'))),name+' arms come down after leaving mid-flex');
+await p.waitForTimeout(3200);ok(!(await ev(()=>st.flex))&&await ev(()=>st.paci==='floor'),name+' pacifier back on the floor');
+await click('#home',600);
 // busy watchdog
 if(name==='iphone'){await ev(()=>{st.busy=true});await p.waitForTimeout(16500);ok(!(await ev(()=>st.busy)),name+' stuck busy clears itself')}
 await ctx.close()}
