@@ -22,6 +22,7 @@ What they cover:
 - `keyboard.js`: a full diaper change with only the keyboard
 - `v5-features.js`: needs on the home screen, bedtime, car ride, sticker chart, Tap helper mode, name, volume and the play timer
 - `v6-features.js`: the doll friends gallery, body part taps, peekaboo, Copy me, singing back a song, popping bubbles, rocking to sleep, the daily routine path, car and diaper surprises, needs that build over time, room timers and the stuck-busy watchdog
+- `voice.js`: the talking voice against a fake Safari speech engine (late voices, slow lines, late end events): no lines cut off, best voice picked, voice and pitch settings
 - `lint.js`: ESLint on the app script, fails on undefined names and similar slips
 - `accessibility.js`: axe-core WCAG 2.1 AA scan of home, dress up, bedtime, car, stickers and the grown-up settings
 

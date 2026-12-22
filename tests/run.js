@@ -7,6 +7,7 @@ const tests=[
 ['lint.js',[/lint ok/]],
  ['v5-features.js',[/all passed/]],
  ['v6-features.js',[/all passed/]],
+ ['voice.js',[/all passed/]],
  ['accessibility.js',[]]
 ];
 let bad=0;

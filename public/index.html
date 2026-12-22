@@ -212,6 +212,8 @@ body[data-mode=home] #home{display:none}
  <h3 id="hStyle">Hair style</h3><div class="row" id="pStyle" role="group" aria-labelledby="hStyle"></div>
  <h3>Sound</h3><div class="row"><button class="pill" id="pSound" aria-pressed="true">Sounds</button><button class="pill" id="pVoice" aria-pressed="true">Talking voice</button></div>
  <h3 id="hVol">Volume</h3><div class="row" id="pVol" role="group" aria-labelledby="hVol"></div>
+ <h3 id="hTalk">Talking voice</h3><div class="row" id="pVoices" role="group" aria-labelledby="hTalk"></div><div class="row" id="pPitch" role="group" aria-label="Voice pitch"></div>
+ <p class="hint" id="pVoiceTip">Tap a voice to hear it. For a more natural voice, download an Enhanced or Premium English voice on the iPad in Settings, Accessibility, Spoken Content, Voices, then reopen the app.</p>
  <h3 id="hAssist">Help with dragging</h3><div class="row" id="pAssist" role="group" aria-labelledby="hAssist"></div>
  <p class="hint">Easy makes the drop spots bigger and wiping faster. Tap does each job with one tap.</p>
  <h3 id="hTimer">Play timer</h3><div class="row" id="pTimer" role="group" aria-labelledby="hTimer"></div>
@@ -224,7 +226,7 @@ body[data-mode=home] #home{display:none}
 </div></div>
 <script>
 {
-const APP_VERSION='6.1';
+const APP_VERSION='6.2';
 const $=s=>document.querySelector(s);
 const svg=$('#doll'),wrap=$('#wrap'),tray=$('#items'),fx=$('#fx'),tool=$('#tool'),stage=$('#stage'),panel=$('#parent'),gear=$('#gear');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -254,7 +256,7 @@ const featList=x=>[x.scarf&&'scarf',x.chair&&'chair',x.leg,x.ears,x.glasses&&'gl
 const dollDesc=d=>{const f=featList(d.x);return f.length?'with '+f.map(k=>FEAT[k]).join(' and '):''};
 const PROUD={glasses:'My glasses help me see!',ha:'My hearing aids help me hear!',ci:'My implant helps me hear!',chair:'Zoom zoom! This is my wheelchair!',pro:'This is my special leg!',afo:'My braces help me walk!',cgm:'My sensor keeps me healthy!',vit:'I love my skin!',freck:'Look at my freckles!',scarf:'I love my hijab!'};
 const HG=()=>`url(#h${HAIR[S.hair].slice(1)})`,IG=()=>`url(#i${EYES[S.eye].slice(1)})`;
-const S={skin:0,hair:0,eye:0,style:0,sound:true,voice:true,outfit:0,hat:'',shoes:'',vol:2,assist:0,timer:0,name:'',stickers:[],last:{},day:null,x:{}};
+const S={pitch:1,voiceURI:'',skin:0,hair:0,eye:0,style:0,sound:true,voice:true,outfit:0,hat:'',shoes:'',vol:2,assist:0,timer:0,name:'',stickers:[],last:{},day:null,x:{}};
 try{const old=JSON.parse(localStorage.getItem('dollcare')||'{}');for(const k of ['sound','voice','outfit','hat','shoes'])if(k in old)S[k]=old[k];Object.assign(S,JSON.parse(localStorage.getItem('dollcare2')||'{}'))}catch(e){}
 if(!Array.isArray(S.stickers))S.stickers=[];if(!S.last||typeof S.last!=='object')S.last={};if(!S.x||typeof S.x!=='object')S.x={};
 const save=()=>{try{localStorage.setItem('dollcare2',JSON.stringify(S))}catch(e){}};
@@ -272,6 +274,7 @@ let ac,bus,nb,masterG;
 const VOLS=[.35,.6,.85],SPV=[.5,.75,1];
 const applyVol=()=>{if(masterG)masterG.gain.value=VOLS[S.vol]??.85};
 function audio(){
+ if(ac&&ac.state==='closed'){ac=null;nb=null}
  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback';ac=new(window.AudioContext||window.webkitAudioContext)();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=14;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.25;
   const warm=ac.createBiquadFilter();warm.type='lowpass';warm.frequency.value=6500;warm.Q.value=.5;
@@ -281,7 +284,10 @@ function audio(){
   const rv=ac.createConvolver();rv.buffer=ir;const send=ac.createGain();send.gain.value=.16;bus.connect(send);send.connect(rv);rv.connect(comp);
   comp.connect(master);master.connect(ac.destination);
  }catch(e){ac=null}}
- if(ac&&ac.state!=='running')ac.resume();return ac}
+ if(ac&&ac.state!=='running')ac.resume().catch(()=>{});return ac}
+/* iOS can pause sound after a call, Siri, the app switcher or speech: try again on the next touch */
+const audioResume=()=>{try{if(ac&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{})}catch(e){}};
+document.addEventListener('pointerdown',()=>{audioResume();if(window.speechSynthesis&&speechSynthesis.paused)speechSynthesis.resume()},true);
 function env(g,t,v,a,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+a+d)}
 function tone(f,d=.2,o={}){if(!S.sound)return;const a=audio();if(!a)return;const t=a.currentTime+(o.dl||0),at=o.a??.012;
  const osc=a.createOscillator(),g=a.createGain();osc.type=o.type||'sine';osc.frequency.setValueAtTime(f,t);if(o.to)osc.frequency.exponentialRampToValueAtTime(o.to,t+(o.glide||d));
@@ -329,15 +335,28 @@ const sfx={
 };
 let voice=null;
 const BADV=/Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Grandpa|Grandma|Rocko|Eddy|Reed|Sandy|Shelley/i;
-function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!BADV.test(v.name));voice=['Samantha','Karen','Moira','Tessa','Serena','Victoria','Google US English'].map(n=>vs.find(v=>v.name.includes(n))).find(Boolean)||vs.find(v=>v.localService)||vs[0]||null}catch(e){}}
-if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+/* best voice first: downloaded Premium or Enhanced voices, then the warmer built-in ones. A grown-up can pick another in settings. */
+const GOODV=['Ava','Zoe','Samantha','Allison','Susan','Nicky','Karen','Moira','Tessa','Serena','Victoria','Google US English'];
+const vscore=v=>{const n=v.name+' '+v.voiceURI;let s=0;if(/premium/i.test(n))s+=40;else if(/enhanced/i.test(n))s+=30;const i=GOODV.findIndex(g=>v.name.includes(g));if(i>=0)s+=24-i;if(/en[-_]US/i.test(v.lang))s+=4;if(v.localService)s+=2;return s};
+let vlist=[];
+function pickVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)&&!BADV.test(v.name)).sort((a,b)=>vscore(b)-vscore(a));if(!vs.length)return;vlist=vs;voice=(S.voiceURI&&vs.find(v=>v.voiceURI===S.voiceURI))||vs[0]}catch(e){}}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=()=>{pickVoice();if(panel.classList.contains('show'))voicePills()}}
+const PITCH=[1,1.1,1.25];
 /* speech: a short line waits for the one she is saying to finish (only the newest waits); urgent lines and room changes cut in */
 let speaking=false,sayQ=null,sayT;
 function say(t,urgent){$('#caption').textContent=t;if(!S.voice||!window.speechSynthesis)return;if(speaking&&!urgent){sayQ=t;return}speak(t)}
-function hush(){sayQ=null;speaking=false;clearTimeout(sayT);try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
-function speak(t){try{speechSynthesis.cancel();sayQ=null;const u=new SpeechSynthesisUtterance(t);if(voice)u.voice=voice;u.pitch=1.45;u.rate=.9;u.volume=SPV[S.vol]??1;speaking=true;let fin=false;
- const done=()=>{if(fin)return;fin=true;clearTimeout(sayT);speaking=false;if(sayQ){const n=sayQ;sayQ=null;setTimeout(()=>{if(!speaking)speak(n)},120)}};
- u.onend=done;u.onerror=done;clearTimeout(sayT);sayT=setTimeout(done,1200+t.length*85);speechSynthesis.speak(u)}catch(e){speaking=false}}
+let utt=null;
+function hush(){sayQ=null;speaking=false;utt=null;clearTimeout(sayT);try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+/* Safari quirks handled here: a line cut off by cancel() can fire its end event late, so only the line playing now counts;
+   speaking right after cancel() can be dropped, so wait a moment; and the backup timer never cuts a line that is still playing. */
+function speak(t){const ss=window.speechSynthesis;if(!ss)return;if(!voice)pickVoice();
+ try{const busy=ss.speaking||ss.pending;if(busy)ss.cancel();if(ss.paused)ss.resume();sayQ=null;
+  const u=new SpeechSynthesisUtterance(t);utt=u;if(voice){u.voice=voice;u.lang=voice.lang}u.pitch=PITCH[S.pitch??1]??1.1;u.rate=.94;u.volume=SPV[S.vol]??1;speaking=true;
+  let fin=false;const t0=Date.now();
+  const done=()=>{if(fin)return;fin=true;if(utt!==u)return;utt=null;clearTimeout(sayT);speaking=false;audioResume();if(sayQ){const n=sayQ;sayQ=null;setTimeout(()=>{if(!speaking)speak(n)},150)}};
+  const watch=()=>{if(fin||utt!==u)return;if(ss.speaking&&Date.now()-t0<15000)sayT=setTimeout(watch,400);else done()};
+  u.onend=done;u.onerror=done;clearTimeout(sayT);sayT=setTimeout(watch,1500+t.length*90);
+  if(busy)setTimeout(()=>{if(utt===u)ss.speak(u)},90);else ss.speak(u)}catch(e){speaking=false}}
 
 /* ---------- drawing ---------- */
 const GR=new Map();
@@ -982,7 +1001,7 @@ addEventListener('resize',()=>restTool());
 let started=false;
 function wake(){try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(()=>{})}catch(e){}}
 function unlock(){audio();if(!started){started=true;playStart=Date.now();wake();if(st.mode==='home')say(st.want&&st.want.s?st.want.s:S.name?`Hi! I'm ${S.name}! Play with me!`:'Hi! Play with me!')}}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started)wake()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();return}audioResume();if(started)wake()});
 /* toddler input: ignore palm presses (3+ fingers down) and the same block hit twice in a blink */
 let downs=0,lastK='',lastT=0;
 addEventListener('pointerdown',e=>{downs=e.isPrimary?1:downs+1;poke()},true);
@@ -1091,11 +1110,13 @@ function openPanel(focus){
  swatches('#pEye',EYES,'eye',EYEN);
  $('#pStyle').innerHTML=STYLES.map((n,i)=>`<button class="pill ${S.style===i?'on':''}" data-i="${i}" aria-pressed="${S.style===i}">${n}</button>`).join('');
  for(const[id,k,l]of[['#pSound','sound','Sounds'],['#pVoice','voice','Talking voice']]){const b=$(id);b.classList.toggle('on',S[k]);b.setAttribute('aria-pressed',S[k]);b.textContent=`${l} ${S[k]?'on':'off'}`}
- pills('#pVol',['Quiet','Medium','Loud'],'vol');pills('#pAssist',['Normal','Easy','Tap'],'assist');pills('#pTimer',['Off','10 min','20 min','30 min'],'timer',[0,10,20,30]);timeText();$('#pNew').hidden=!S.timer;
+ pills('#pVol',['Quiet','Medium','Loud'],'vol');voicePills();pills('#pPitch',['Lower','Natural','Higher'],'pitch');pills('#pAssist',['Normal','Easy','Tap'],'assist');pills('#pTimer',['Off','10 min','20 min','30 min'],'timer',[0,10,20,30]);timeText();$('#pNew').hidden=!S.timer;
  if(document.activeElement!==$('#pName'))$('#pName').value=S.name||'';
  if(!$('#pStatus').textContent)$('#pStatus').textContent=`Version ${APP_VERSION}`;
  panel.classList.add('show');if(focus)$('#pClose').focus();
 }
+function voicePills(){if(window.speechSynthesis&&!vlist.length)pickVoice();const el=$('#pVoices'),top=vlist.slice(0,6);if(voice&&!top.includes(voice))top.push(voice);
+ el.innerHTML=top.length?top.map(v=>{const on=voice===v,q=/premium/i.test(v.name+v.voiceURI)?' (best)':/enhanced/i.test(v.name+v.voiceURI)?' (better)':'';return`<button class="pill ${on?'on':''}" data-u="${esc(v.voiceURI)}" aria-pressed="${on}">${esc(v.name.replace(/\s*\((enhanced|premium)\)/i,''))}${q}</button>`}).join(''):'<span class="hint">No voices found on this device yet.</span>'}
 function pills(id,labels,key,vals){$(id).innerHTML=labels.map((n,i)=>{const v=vals?vals[i]:i;return`<button class="pill ${S[key]===v?'on':''}" data-i="${v}" aria-pressed="${S[key]===v}">${n}</button>`}).join('')}
 function closePanel(){panel.classList.remove('show');gear.focus()}
 const setP=key=>e=>{const b=e.target.closest('button');if(!b)return;const grp=e.currentTarget;S[key]=+b.dataset.i;save();render();renderTray();openPanel();const nb=grp.querySelector(`[data-i="${b.dataset.i}"]`);nb&&nb.focus()};
@@ -1103,9 +1124,11 @@ $('#pSkin').addEventListener('click',setP('skin'));$('#pHair').addEventListener(
 $('#pSound').addEventListener('click',()=>{S.sound=!S.sound;save();openPanel()});
 $('#pVoice').addEventListener('click',()=>{S.voice=!S.voice;save();if(!S.voice&&window.speechSynthesis)speechSynthesis.cancel();openPanel()});
 $('#pClose').addEventListener('click',closePanel);
+$('#pVoices').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const v=vlist.find(x=>x.voiceURI===b.dataset.u);if(!v)return;voice=v;S.voiceURI=v.voiceURI;save();voicePills();const nb=[...$('#pVoices').querySelectorAll('button')].find(x=>x.dataset.u===v.voiceURI);nb&&nb.focus();speak(S.name?`Hi ${S.name}! Let's play!`:"Hi! Let's play together!")});
 const setQ=(key,after)=>e=>{const b=e.target.closest('button');if(!b)return;const grp=e.currentTarget;S[key]=+b.dataset.i;save();after&&after();openPanel();const nb=grp.querySelector(`[data-i="${b.dataset.i}"]`);nb&&nb.focus()};
 $('#pVol').addEventListener('click',setQ('vol',()=>{audio();applyVol();sfx.yay()}));
 $('#pAssist').addEventListener('click',setQ('assist',()=>renderTray()));
+$('#pPitch').addEventListener('click',setQ('pitch',()=>speak("Hi! Let's play together!")));
 $('#pTimer').addEventListener('click',setQ('timer',()=>{playStart=started?Date.now():null}));
 $('#pNew').addEventListener('click',()=>{newPlay();closePanel()});
 $('#pName').addEventListener('input',e=>{S.name=e.target.value.replace(/[<>]/g,'').trim().slice(0,20);save()});
