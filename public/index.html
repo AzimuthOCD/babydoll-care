@@ -226,7 +226,7 @@ body[data-mode=home] #home{display:none}
 </div></div>
 <script>
 {
-const APP_VERSION='6.2';
+const APP_VERSION='6.3';
 const $=s=>document.querySelector(s);
 const svg=$('#doll'),wrap=$('#wrap'),tray=$('#items'),fx=$('#fx'),tool=$('#tool'),stage=$('#stage'),panel=$('#parent'),gear=$('#gear');
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -365,13 +365,17 @@ const INKC='#2b1a2e',INK=x=>`<g class="inkb">${x}</g>${x}`;
 /* cartoon look: flat colour with one crisp shadow tone. Each part is drawn twice: first as a fattened dark silhouette (.inkb), then normally on top, which leaves a thick ink outline. No SVG filters, so it stays fast on phones. */
 function defs(){const sk=SKIN[S.skin],hc=HAIR[S.hair],ec=EYES[S.eye];
  const two=(id,a,b,at,extra='x1="0" y1="0" x2="0" y2="1"',tag='linearGradient')=>`<${tag} id="${id}" ${extra}><stop offset="0" stop-color="${a}"/><stop offset="${at}" stop-color="${a}"/><stop offset="${at}" stop-color="${b}"/><stop offset="1" stop-color="${b}"/></${tag}>`;
- let d=two('skinR',sk,shade(sk,-.08),.76,'cx=".38" cy=".34" r=".78"','radialGradient')+
- two('h'+hc.slice(1),shade(hc,.06),shade(hc,-.15),.6)+
+ const soft=(id,stops,extra='x1="0" y1="0" x2="0" y2="1"',tag='linearGradient')=>`<${tag} id="${id}" ${extra}>${stops.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}"${a!==undefined?` stop-opacity="${a}"`:''}/>`).join('')}</${tag}>`;
+ let d=soft('skinR',[[0,shade(sk,.2)],[.38,sk],[.74,shade(sk,-.06)],[1,shade(sk,-.2)]],'cx=".36" cy=".3" r=".78"','radialGradient')+
+ soft('h'+hc.slice(1),[[0,shade(hc,.16)],[.28,shade(hc,.04)],[.62,hc],[1,shade(hc,-.22)]])+
+ soft('blushG',[[0,'#ff7fa0',.62],[.6,'#ff8aa8',.3],[1,'#ff8aa8',0]],'','radialGradient')+
+ soft('glossG',[[0,'#ffffff',.55],[1,'#ffffff',0]],'','radialGradient')+
+ soft('aoG',[[0,'#3a1830',.34],[1,'#3a1830',0]],'','radialGradient')+
  two('i'+ec.slice(1),shade(ec,.28),ec,.5,'cx=".5" cy=".72" r=".75"','radialGradient')+
  `<radialGradient id="floorS"><stop offset="0" stop-color="#6a3a52" stop-opacity=".22"/><stop offset="1" stop-color="#6a3a52" stop-opacity="0"/></radialGradient>`+
  `<radialGradient id="bubG" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#eef8ff" stop-opacity=".55"/><stop offset="1" stop-color="#9fd7f7" stop-opacity=".95"/></radialGradient>`+
  '';
- for(const[id,c]of GR)d+=two(id,c,shade(c,-.13),.62);
+ for(const[id,c]of GR)d+=soft(id,[[0,shade(c,.12)],[.38,c],[.78,shade(c,-.06)],[1,shade(c,-.17)]]);
  return`<defs>${d}</defs>`}
 const doc=build=>{GR.clear();const b=build();return defs()+b};
 const TORSO='M150 286 L250 286 Q264 290 262 310 L268 432 Q270 458 240 458 L160 458 Q130 458 132 432 L138 310 Q136 290 150 286Z';
@@ -379,7 +383,7 @@ const ARM_OUT={l:[150,308,102,398],r:[250,308,298,398]},ARM_HOLD={l:[150,308,168
 const LEGS=[[172,440,164,526],[228,440,236,526]];
 const along=(a,t)=>[a[0]+(a[2]-a[0])*t,a[1]+(a[3]-a[1])*t];
 const ln=(x1,y1,x2,y2,c,w,o=1)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="--w:${w}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" opacity="${o}"/>`;
-const limb=(x1,y1,x2,y2,c,w)=>ln(x1,y1,x2,y2,c,w)+ln(x1-w*.16,y1+3,x2-w*.16,y2-3,shade(c,.3),w*.32,.55);
+const limb=(x1,y1,x2,y2,c,w)=>ln(x1,y1,x2,y2,c,w)+ln(x1+w*.24,y1+4,x2+w*.24,y2-2,shade(c,-.14),w*.34,.55)+ln(x1-w*.18,y1+3,x2-w*.18,y2-3,shade(c,.3),w*.26,.6);
 const seg=(a,t,w,c)=>{const p=along(a,t);return limb(a[0],a[1],p[0],p[1],c,w)};
 const star=(x,y,r,c)=>{let d='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,R=i%2?r*.45:r;d+=(i?'L':'M')+(x+R*Math.cos(a)).toFixed(1)+' '+(y+R*Math.sin(a)).toFixed(1)}return`<path d="${d}Z" fill="${c}" stroke-linejoin="round"/>`};
 const dots=(pts,r,c,o=1)=>pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${c}" opacity="${o}"/>`).join('');
@@ -420,14 +424,15 @@ function diaperSVG(dirty){
 }
 function bodySVG(o){
  const sk=SKIN[S.skin],A=o.A||ARM_OUT,of=OUTFITS[o.outfit]||OUTFITS[0];let s='';
- if(o.legs){const pro=X().leg==='pro';let l=LEGS.map((g,i)=>i===1&&pro?proLeg(sk):limb(...g,sk,48)).join('')+`<ellipse cx="158" cy="540" rx="31" ry="18" fill="${F(sk)}"/><ellipse cx="242" cy="540" rx="31" ry="18" fill="${F(pro?'#cfd3de':sk)}"/>`;if(!o.undressed&&of.legs)l+=of.legs();l+=legAids();s+=INK(l);const sh=o.shoes===undefined?S.shoes:o.shoes;if(sh&&SHOES[sh])s+=`<g class="${o.fresh==='shoes'?'stomp':''}">${INK(SHOES[sh].d())}</g>`}
+ if(o.legs){const pro=X().leg==='pro';let l=LEGS.map((g,i)=>i===1&&pro?proLeg(sk):limb(...g,sk,48)).join('')+`<ellipse cx="158" cy="540" rx="31" ry="18" fill="${F(sk)}"/><ellipse cx="242" cy="540" rx="31" ry="18" fill="${F(pro?'#cfd3de':sk)}"/>`;if(!o.undressed&&of.legs)l+=of.legs();l+=legAids();s+=INK(l)+`<ellipse cx="200" cy="470" rx="70" ry="18" fill="url(#aoG)"/>`;const sh=o.shoes===undefined?S.shoes:o.shoes;if(sh&&SHOES[sh])s+=`<g class="${o.fresh==='shoes'?'stomp':''}">${INK(SHOES[sh].d())}</g>`}
  if(o.undressed){s+=INK(`<path d="${TORSO}" fill="${F(sk)}"/>`);if(o.diaper)s+=INK(diaperSVG(o.diaper==='dirty'))}
  else s+=INK(`<path d="${TORSO}" fill="${F(sk)}"/>`+of.body());
+ s+=`<ellipse cx="148" cy="322" rx="20" ry="30" fill="url(#aoG)"/><ellipse cx="252" cy="322" rx="20" ry="30" fill="url(#aoG)"/>`;
  if(o.extra)s+=INK(o.extra);
  const OFF=[-900,-900,-900,-900],ax=o.arms||{};
  if(o.noArms)return s;
  if(o.flex){s+=[['L',-1],['R',1]].map(([k,sd])=>{const ex=200+sd*104,fx=200+sd*110,up=[200+sd*50,308,ex,300],fo=[ex,300,fx,242],AA=k==='L'?{l:up,r:OFF}:{l:OFF,r:up};return`<g class="ra${k}">${INK(limb(...up,sk,40)+`<ellipse cx="${200+sd*80}" cy="291" rx="20" ry="17" fill="url(#skinR)"/>`+limb(...fo,sk,37)+(o.undressed?'':of.sleeves(AA))+`<circle cx="${fx}" cy="242" r="24" fill="url(#skinR)"/>`)}${ax[k]||''}</g>`}).join('');return s}
- s+=[['L',A.l,{l:A.l,r:OFF}],['R',A.r,{l:OFF,r:A.r}]].map(([k,a,AA])=>`<g class="ra${k}">${INK(limb(...a,sk,40)+(o.undressed?'':of.sleeves(AA))+`<circle cx="${a[2]}" cy="${a[3]}" r="23" fill="url(#skinR)"/>`)}${armAids(k,a)}${ax[k]||''}</g>`).join('');
+ s+=[['L',A.l,{l:A.l,r:OFF}],['R',A.r,{l:OFF,r:A.r}]].map(([k,a,AA])=>`<g class="ra${k}">${INK(limb(...a,sk,40)+(o.undressed?'':of.sleeves(AA))+`<circle cx="${a[2]}" cy="${a[3]}" r="23" fill="url(#skinR)"/><circle cx="${a[2]+(k==='L'?14:-14)}" cy="${a[3]-11}" r="9" fill="url(#skinR)"/>`)}${armAids(k,a)}${ax[k]||''}</g>`).join('');
  return s;
 }
 const X=()=>S.x||{};
@@ -505,10 +510,11 @@ function mouth(){
 }
 function headSVG(){
  const sk=SKIN[S.skin];
- return `<ellipse cx="200" cy="292" rx="44" ry="10" fill="${shade(sk,-.22)}" opacity=".5"/>`+INK([98,302].map(x=>`<circle cx="${x}" cy="204" r="20" fill="${shade(sk,-.04)}"/>`).join('')+`<circle cx="200" cy="185" r="103" fill="url(#skinR)"/>`)+
+ return `<ellipse cx="200" cy="294" rx="64" ry="18" fill="url(#aoG)"/>`+INK([98,302].map(x=>`<circle cx="${x}" cy="204" r="20" fill="${shade(sk,-.04)}"/>`).join('')+`<circle cx="200" cy="185" r="103" fill="url(#skinR)"/>`)+
  [98,302].map(x=>`<path d="M${x+(x<200?-6:6)} 196 q${x<200?-6:6} 8 0 16" stroke="${shade(sk,-.25)}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`).join('')+
- `<ellipse cx="136" cy="242" rx="21" ry="12" fill="#ff8aa8" opacity=".55"/><ellipse cx="264" cy="242" rx="21" ry="12" fill="#ff8aa8" opacity=".55"/>`+
- `<path d="M195 233 q5 4 10 0" stroke="${shade(sk,-.35)}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`+skinMarks()+`<g class="face"><!--f-->${mouth()+eyes()}<!--/f--></g>`+headAids();
+ `<ellipse cx="136" cy="242" rx="27" ry="16" fill="url(#blushG)"/><ellipse cx="264" cy="242" rx="27" ry="16" fill="url(#blushG)"/>`+
+ `<ellipse cx="146" cy="162" rx="34" ry="20" fill="url(#glossG)" transform="rotate(-28 146 162)"/><ellipse cx="124" cy="232" rx="9" ry="6" fill="#fff" opacity=".35"/><ellipse cx="254" cy="232" rx="7" ry="4.5" fill="#fff" opacity=".28"/>`+
+ `<path d="M195 233 q5 4 10 0" stroke="${shade(sk,-.35)}" stroke-width="3.5" fill="none" stroke-linecap="round"/><ellipse cx="198" cy="226" rx="4" ry="2.5" fill="#fff" opacity=".45"/><path d="M232 280 Q284 262 298 206" stroke="${shade(sk,.32)}" stroke-width="6" fill="none" stroke-linecap="round" opacity=".45"/>`+skinMarks()+`<g class="face"><!--f-->${mouth()+eyes()}<!--/f--></g>`+headAids();
 }
 const bub=(b,c)=>`<g class="fb ${c||''}"><circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="${b.r.toFixed(1)}" fill="url(#bubG)"/><circle cx="${(b.x-b.r*.35).toFixed(1)}" cy="${(b.y-b.r*.38).toFixed(1)}" r="${(b.r*.24).toFixed(1)}" fill="#fff"/></g>`;
 const DUCKS=[[92,390],[308,390],[200,386]];
@@ -616,6 +622,9 @@ const ACT={
 function act(n,o){if(reduced||!ACT[n])return;RIG.acts=RIG.acts.filter(a=>a.n!==n);RIG.acts.push({n,o:o||{},t:performance.now()})}
 const anim=act;
 let blinkAt=performance.now()+2000,blinkT=0,blink2=false;
+/* springs give each part a little lag and overshoot, so she moves like a soft toy instead of a paper cutout */
+const SPR={};function spr(k,tgt,K,Dm,n){const s=SPR[k]||(SPR[k]={x:tgt,v:0});for(let i=0;i<n;i++){s.v=(s.v+(tgt-s.x)*K)*Dm;s.x+=s.v}return s.x}
+let glanceAt=performance.now()+3000;
 function SA(el,k,v){if(!el)return;const c=el.__a||(el.__a={});if(c[k]!==v){c[k]=v;el.setAttribute(k,v)}}
 function frame(now){
  requestAnimationFrame(frame);const E=RIG.els;if(!E||!E.b)return;const t=now/1000;
@@ -625,13 +634,19 @@ function frame(now){
  if(hurt()){P.h+=5;P.hy+=4;P.aL-=6;P.aR-=6}
  RIG.lean+=(RIG.leanT-RIG.lean)*.12;RIG.leanT*=.94;P.h+=RIG.lean+st.lx*.7;RIG.reach=(RIG.reach||0)+((RIG.reachT||0)-(RIG.reach||0))*.12;P.r+=RIG.reach;P.h+=RIG.reach*.9;P.hy+=Math.abs(RIG.reach)*.6;
  RIG.acts=RIG.acts.filter(a=>{const p=(now-a.t)/ACT[a.n].d;if(p>=1)return false;ACT[a.n].f(Math.max(0,p),P,a.o);return true});
+ const steps=Math.max(1,Math.min(3,Math.round((now-(RIG.prev||now-33))/33)));RIG.prev=now;
+ if(!reduced){const bs=st.sleep?.8:1.7;P.hy+=1.2*Math.sin(t*bs-.6);P.aL+=2*Math.sin(t*bs-.3);P.aR+=2*Math.sin(t*bs-.3);
+  if(now>glanceAt&&!st.sleep&&!st.peek&&!D){glanceAt=now+rnd(1800,4200);if(Math.abs(st.tx||0)<1.5&&Math.abs(st.ty||0)<1.5)look(rnd(-4,4),rnd(-2.5,2.5))}
+  P.h=spr('h',P.h,.24,.74,steps);P.hy=spr('hy',P.hy,.28,.7,steps);P.r=spr('r',P.r,.3,.72,steps);P.aL=spr('aL',P.aL,.42,.62,steps);P.aR=spr('aR',P.aR,.42,.62,steps)}
+ const hairA=reduced?0:spr('hair',P.h+P.r,.09,.84,steps)-(P.h+P.r),hairY=reduced?0:spr('hairY',P.y+P.hy,.12,.8,steps)-(P.y+P.hy);
+ P.hairR=Math.max(-12,Math.min(12,hairA*1.4));P.hairY=Math.max(-10,Math.min(14,hairY*.4));
  if(now>blinkAt){blinkT=now;blinkAt=now+rnd(2200,5200);blink2=Math.random()<.22}
  if(blinkT){const p=(now-blinkT)/180;if(p<1)P.bl=Math.sin(p*Math.PI);else if(blink2&&p>1.5){blinkT=now;blink2=false}else if(!blink2)blinkT=0}
  if(st.hold){P.aL=0;P.aR=0}
  const f=st.bath?420:560,n=v=>v.toFixed(2),a=v=>(Math.round(v*4)/4).toFixed(2),q=v=>(Math.round(v*2)/2).toFixed(1);
  /* only touch an attribute when it really changes: every change makes the browser redraw the whole doll */
  SA(E.b,'transform',`translate(0 ${q(P.y)}) translate(200 ${f}) rotate(${a(P.r)}) scale(${n(P.sx*P.fx)} ${n(P.sy)}) translate(-200 -${f})`);
- const ht=`translate(0 ${q(P.hy)}) rotate(${a(P.h)} 200 290)`;SA(E.hb,'transform',ht);SA(E.h,'transform',ht);
+ const ht=`translate(0 ${q(P.hy)}) rotate(${a(P.h)} 200 290)`;SA(E.hb,'transform',ht+` translate(0 ${q(P.hairY)}) rotate(${a(P.hairR)} 200 120)`);SA(E.h,'transform',ht);
  SA(E.L,'transform',`rotate(${a(P.aL)} 150 308)`);SA(E.R,'transform',`rotate(${a(-P.aR)} 250 308)`);
  if(E.sh){const k=Math.max(.55,1+P.y/150);SA(E.sh,'transform',`translate(200 560) scale(${n(k*Math.abs(P.fx)*.3+k*.7)} ${n(k)}) translate(-200 -560)`);SA(E.sh,'opacity',n(.4+.6*k))}
  st.lx+=((st.tx||0)-st.lx)*.45;st.ly+=((st.ty||0)-st.ly)*.45;const pt=`translate(${q(st.lx)} ${q(st.ly)})`;E.pups.forEach(g=>SA(g,'transform',pt));

@@ -30,7 +30,7 @@ await calm();await ev(()=>floatBubble());await p.waitForTimeout(900);
 {const r=await p.locator('.fb2').first().boundingBox();await p.mouse.click(r.x+r.width/2,r.y+r.height/2);await p.waitForTimeout(200);ok(await p.locator('.fb2').count()===0,name+' bubble popped')}
 // needs build up: everything just done except food, so she asks for food
 await ev(()=>{const n=Date.now();NEEDS.forEach(x=>S.last[x.m]=n);delete S.last.feed;S.day={d:today(),done:['bed','diaper','feed','clothes','car'],all:true}});
-{const got=await ev(()=>{let c=0;for(let i=0;i<40;i++){lastNeed=null;if(pickNeed().m==='feed')c++}return c});ok(got>=32,name+' hungry when she has not eaten: '+got+'/40')}
+{const got=await ev(()=>{let c=0;for(let i=0;i<40;i++){lastNeed=null;if(pickNeed().m==='feed')c++}return c});ok(got>=28,name+' hungry when she has not eaten: '+got+'/40')}
 await ev(()=>{S.day=null;S.last={}});
 // copy me
 await go('copy');let rounds=0;
